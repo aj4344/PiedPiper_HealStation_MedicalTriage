@@ -6,6 +6,7 @@ import {
   FaStethoscope, FaShieldAlt, FaUserMd, FaExclamationTriangle, 
   FaCheckCircle, FaMicrophone, FaUpload, FaGlobe, FaInfoCircle
 } from 'react-icons/fa';
+import { EmergencyButton } from './EmergencyButton';
 
 const LandingOverlay = styled(motion.div)`
   position: fixed;
@@ -251,7 +252,7 @@ const ActionButton = styled(motion.button)`
   }
 `;
 
-export const WelcomeLanding = ({ onGetStarted, onSkip }) => {
+export const WelcomeLanding = ({ onGetStarted, onSkip, language = 'en' }) => {
   const features = [
     {
       icon: <FaMicrophone />,
@@ -329,6 +330,13 @@ export const WelcomeLanding = ({ onGetStarted, onSkip }) => {
             Advanced AI-Powered Medical Consultation Platform
           </Subtitle>
         </Header>
+
+        {/* 🚨 Emergency Button - Quick access for emergencies */}
+        <EmergencyButton 
+          language={language} 
+          showBanner={true} 
+          showQuickActions={true}
+        />
 
         <Section>
           <SectionTitle>

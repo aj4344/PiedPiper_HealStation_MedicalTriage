@@ -1,0 +1,40 @@
+# Git
+.git
+.gitignore
+
+# Python
+__pycache__
+*.py[cod]
+*$py.class
+*.so
+.Python
+.env
+.venv
+env/
+venv/
+ENV/
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Frontend (deploy separately)
+frontend/node_modules
+frontend/dist
+
+# Temporary files
+*.log
+*.tmp
+audio_outputs/*.mp3
+audio_outputs/*.wav
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test files
+test_*.py
+debug_*.py

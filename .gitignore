@@ -89,3 +89,14 @@ Desktop.ini
 .DS_Store
 .AppleDouble
 .LSOverride
+
+# Development tools
+.cursor/
+.mcp-debug-tools/
+.playwright-mcp/
+.superdesign/
+node_modules/
+*.jpeg
+*.jpg
+*.png
+.env.models

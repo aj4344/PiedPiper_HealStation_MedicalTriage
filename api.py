@@ -6,7 +6,7 @@ This file serves as the API layer between the React frontend and the AI logic.
 from fastapi import FastAPI, UploadFile, File, Form, BackgroundTasks, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 import uvicorn
 import os
@@ -22,6 +22,19 @@ from voice_of_the_patient import transcribe_with_groq
 from locationiq_doctor_service import search_doctors_locationiq, search_doctors_enhanced
 from enhanced_doctor_service import EnhancedDoctorSearchService
 from advanced_doctor_service import search_doctors_enhanced as advanced_search_doctors, search_doctors_by_city as advanced_search_city
+
+# Import Emergency Triage Module
+from emergency_triage import (
+    EmergencyTriageRequest, TriageResponse, HospitalSearchRequest,
+    EmergencyHospital, EmergencyScores, VitalSigns, TriageLevel,
+    EmergencyClassifier, HospitalRoutingService, TriageService,
+    TRIAGE_LEVELS, EMERGENCY_NUMBERS,
+    send_emergency_alert,  # SMS Alert for CRITICAL triage
+    # Ambulance ETA imports
+    AmbulanceETARequest, AmbulanceETAResponse,
+    AmbulanceDispatchRequest, AmbulanceDispatchResponse,
+    ambulance_service
+)
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -562,6 +575,546 @@ def cleanup_old_audio_files():
             # If file is older than 1 hour (3600 seconds)
             if os.path.isfile(file_path) and current_time - os.path.getmtime(file_path) > 3600:
                 os.remove(file_path)
+
+
+# =============================================================================
+# 🚨 EMERGENCY TRIAGE ENDPOINTS
+# =============================================================================
+
+# Initialize emergency services
+emergency_classifier = EmergencyClassifier()
+hospital_router = HospitalRoutingService(
+    locationiq_api_key=os.getenv("LOCATIONIQ_API_KEY")
+)
+
+
+class QuickTriageRequest(BaseModel):
+    """Quick triage check for real-time symptom analysis"""
+    symptoms: str = Field(..., min_length=3, description="Symptom description")
+
+
+class QuickTriageResponse(BaseModel):
+    """Quick triage response with essential info"""
+    triage_level: int
+    triage_level_name: str
+    triage_color: str
+    call_108: bool
+    action: str
+    icon: str
+    matched_keywords: List[str] = []
+
+
+@app.post("/api/emergency-triage", response_model=TriageResponse)
+async def emergency_triage(request: EmergencyTriageRequest):
+    """
+    🚨 EMERGENCY TRIAGE ASSESSMENT
+    
+    Performs comprehensive emergency risk scoring including:
+    - HEART Score for chest pain/cardiac assessment
+    - BE-FAST Score for stroke detection
+    - Trauma severity scoring
+    - 5-level ESI-like triage classification
+    
+    Returns triage level, risk scores, and hospital routing.
+    
+    ⚠️ DISCLAIMER: This is for guidance only and does NOT replace 
+    professional medical judgment. In emergencies, CALL 108 IMMEDIATELY.
+    """
+    try:
+        print(f"🚨 [EMERGENCY TRIAGE] Processing request")
+        print(f"   Symptoms: {request.symptoms[:100]}...")
+        
+        # Step 1: Classify emergency level and calculate scores
+        triage_result = emergency_classifier.classify(request)
+        
+        print(f"   Triage Level: {triage_result.triage_level} ({triage_result.triage_level_name})")
+        print(f"   Emergency Type: {triage_result.emergency_type}")
+        print(f"   Call 108: {triage_result.call_108}")
+        
+        # Step 2: Find nearby emergency hospitals if location provided
+        if request.latitude and request.longitude:
+            try:
+                # Determine required capabilities based on emergency type
+                required_capabilities = ["emergency_room", "24x7"]
+                
+                if triage_result.emergency_type == "cardiac":
+                    required_capabilities.append("cardiac_care")
+                elif triage_result.emergency_type == "stroke":
+                    required_capabilities.append("stroke_unit")
+                elif triage_result.emergency_type == "trauma":
+                    required_capabilities.append("trauma_center")
+                
+                hospital_request = HospitalSearchRequest(
+                    latitude=request.latitude,
+                    longitude=request.longitude,
+                    radius_km=15,  # 15km radius for emergencies
+                    required_capabilities=required_capabilities,
+                    triage_level=triage_result.triage_level,
+                    emergency_type=triage_result.emergency_type
+                )
+                
+                hospitals = await hospital_router.find_emergency_hospitals(hospital_request)
+                
+                # Update triage result with hospitals
+                triage_result.hospitals = hospitals
+                triage_result.nearest_capable_hospital = hospital_router.get_best_match(
+                    hospitals, triage_result.emergency_type
+                )
+                
+                print(f"   Found {len(hospitals)} nearby hospitals")
+                
+            except Exception as hospital_error:
+                print(f"⚠️ Hospital routing error: {hospital_error}")
+                # Continue without hospital data
+        
+        # Step 3: Send SMS Alert if CRITICAL/EMERGENCY and family phone provided
+        if triage_result.triage_level <= 2 and request.family_phone_number and request.send_sms_alert:
+            try:
+                print(f"📱 [SMS ALERT] Sending emergency SMS for CRITICAL triage...")
+                
+                # Get nearest hospital info for SMS
+                hospital_name = None
+                hospital_address = None
+                hospital_phone = None
+                
+                if triage_result.nearest_capable_hospital:
+                    hospital_name = triage_result.nearest_capable_hospital.name
+                    hospital_address = triage_result.nearest_capable_hospital.address
+                    hospital_phone = triage_result.nearest_capable_hospital.phone
+                elif triage_result.hospitals and len(triage_result.hospitals) > 0:
+                    hospital_name = triage_result.hospitals[0].name
+                    hospital_address = triage_result.hospitals[0].address
+                    hospital_phone = triage_result.hospitals[0].phone
+                
+                sms_result = send_emergency_alert(
+                    family_phone=request.family_phone_number,
+                    patient_name=request.patient_name or "Patient",
+                    triage_level_name=str(triage_result.triage_level_name.value).upper(),
+                    emergency_type=triage_result.emergency_type,
+                    latitude=request.latitude,
+                    longitude=request.longitude,
+                    language=request.language,
+                    hospital_name=hospital_name,
+                    hospital_address=hospital_address,
+                    hospital_phone=hospital_phone
+                )
+                
+                # Update triage result with SMS status
+                triage_result.sms_alert_sent = sms_result.success
+                if sms_result.success:
+                    # Mask phone number for privacy (show only last 4 digits)
+                    masked_phone = f"****{request.family_phone_number[-4:]}"
+                    triage_result.sms_alert_phone = masked_phone
+                    print(f"✅ [SMS ALERT] Successfully sent to {masked_phone}")
+                else:
+                    triage_result.sms_alert_error = sms_result.error
+                    print(f"❌ [SMS ALERT] Failed: {sms_result.error}")
+                    
+            except Exception as sms_error:
+                print(f"⚠️ [SMS ALERT] Error: {str(sms_error)}")
+                triage_result.sms_alert_sent = False
+                triage_result.sms_alert_error = str(sms_error)
+        
+        return triage_result
+        
+    except Exception as e:
+        print(f"❌ [EMERGENCY TRIAGE ERROR] {str(e)}")
+        import traceback
+        traceback.print_exc()
+        
+        # Return a safe fallback - always recommend calling 108 on error
+        raise HTTPException(
+            status_code=500,
+            detail="Emergency triage system error. Please CALL 108 for emergencies."
+        )
+
+
+@app.get("/api/emergency-triage/quick")
+async def quick_emergency_triage(symptoms: str):
+    """
+    🚨 QUICK TRIAGE CHECK (GET request for real-time analysis)
+    
+    Fast keyword-based triage for real-time symptom entry.
+    Use this for instant feedback as user types symptoms.
+    
+    Query params:
+        symptoms: The symptom text to analyze
+    
+    Returns basic triage level without full scoring.
+    """
+    try:
+        if not symptoms or len(symptoms) < 3:
+            return {
+                "triage_level": 5,
+                "triage_level_name": "self_care",
+                "triage_color": "#3B82F6",
+                "call_108": False,
+                "action": "Continue describing your symptoms",
+                "icon": "ℹ️",
+                "matched_keywords": []
+            }
+        
+        result = emergency_classifier.quick_classify(symptoms)
+        return QuickTriageResponse(**result)
+        
+    except Exception as e:
+        print(f"⚠️ Quick triage error: {e}")
+        # Safe fallback
+        return {
+            "triage_level": 4,
+            "triage_level_name": "standard",
+            "triage_color": "#22C55E",
+            "call_108": False,
+            "action": "Please consult a healthcare provider",
+            "icon": "✅",
+            "matched_keywords": []
+        }
+
+
+@app.post("/api/emergency-hospitals")
+async def find_emergency_hospitals(request: HospitalSearchRequest):
+    """
+    🏥 EMERGENCY HOSPITAL SEARCH
+    
+    Find nearby hospitals with emergency capabilities.
+    Uses Overpass API (OpenStreetMap) with LocationIQ fallback.
+    
+    Returns hospitals sorted by:
+    1. Capability match (ER, ICU, cardiac care, etc.)
+    2. Distance from user
+    """
+    try:
+        print(f"🏥 [HOSPITAL SEARCH] Near ({request.latitude}, {request.longitude})")
+        print(f"   Required: {request.required_capabilities}")
+        
+        hospitals = await hospital_router.find_emergency_hospitals(request)
+        
+        return {
+            "hospitals": [h.model_dump() for h in hospitals],
+            "total_found": len(hospitals),
+            "search_params": {
+                "latitude": request.latitude,
+                "longitude": request.longitude,
+                "radius_km": request.radius_km,
+                "required_capabilities": request.required_capabilities
+            },
+            "nearest_with_er": hospitals[0].model_dump() if hospitals else None
+        }
+        
+    except Exception as e:
+        print(f"❌ Hospital search error: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="Hospital search failed. For emergencies, CALL 108."
+        )
+
+
+@app.get("/api/emergency-info")
+async def get_emergency_info():
+    """
+    📞 GET EMERGENCY INFORMATION
+    
+    Returns emergency numbers and triage level definitions.
+    Useful for frontend to display emergency contacts.
+    """
+    return {
+        "emergency_numbers": EMERGENCY_NUMBERS,
+        "triage_levels": {
+            level: {
+                "name": config["display_name"],
+                "name_hindi": config.get("display_name_hindi", ""),
+                "name_marathi": config.get("display_name_marathi", ""),
+                "color": config["color"],
+                "bg_color": config.get("bg_color", ""),
+                "description": config["description"],
+                "action": config["action"],
+                "action_hindi": config.get("action_hindi", ""),
+                "call_108": config["call_108"],
+                "icon": config["icon"]
+            }
+            for level, config in TRIAGE_LEVELS.items()
+        },
+        "disclaimer": "⚠️ This AI assessment is for guidance only and does NOT replace professional medical judgment. In any emergency, CALL 108 IMMEDIATELY."
+    }
+
+
+# =============================================================================
+# 🚑 AMBULANCE ETA ENDPOINTS
+# =============================================================================
+
+@app.post("/api/ambulance/eta", response_model=AmbulanceETAResponse)
+async def get_ambulance_eta(request: AmbulanceETARequest):
+    """
+    🚑 GET AMBULANCE ETA
+    
+    Calculate estimated time of arrival for ambulance based on:
+    - User's location
+    - Nearest ambulance station
+    - Current traffic conditions
+    - Time of day
+    
+    Returns ETA range (e.g., "8-12 mins") with confidence level.
+    """
+    try:
+        print(f"🚑 [AMBULANCE ETA] Calculating ETA for location ({request.user_latitude}, {request.user_longitude})")
+        
+        eta = ambulance_service.calculate_eta(request)
+        
+        print(f"   ETA: {eta.eta_display}")
+        print(f"   Distance: {eta.distance_display}")
+        print(f"   Traffic: {eta.traffic_condition}")
+        print(f"   Source: {eta.source_name}")
+        
+        return eta
+        
+    except Exception as e:
+        print(f"❌ [AMBULANCE ETA ERROR] {str(e)}")
+        import traceback
+        traceback.print_exc()
+        
+        # Return a safe fallback
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to calculate ambulance ETA. Please CALL 108 for emergencies."
+        )
+
+
+@app.post("/api/ambulance/dispatch", response_model=AmbulanceDispatchResponse)
+async def dispatch_ambulance(request: AmbulanceDispatchRequest):
+    """
+    🚑 DISPATCH AMBULANCE
+    
+    Request an ambulance dispatch to user's location.
+    
+    In production, this would integrate with:
+    - 108 Emergency Response System
+    - Private ambulance services
+    - Hospital ambulance fleets
+    
+    Currently uses mock data for demonstration.
+    """
+    try:
+        print(f"🚑 [AMBULANCE DISPATCH] Dispatching to ({request.user_latitude}, {request.user_longitude})")
+        print(f"   Contact: {request.contact_phone}")
+        print(f"   Triage Level: {request.triage_level}")
+        print(f"   Emergency Type: {request.emergency_type}")
+        
+        dispatch_result = ambulance_service.dispatch_ambulance(request)
+        
+        print(f"   Dispatch ID: {dispatch_result.dispatch_id}")
+        print(f"   Ambulance: {dispatch_result.ambulance_id}")
+        print(f"   ETA: {dispatch_result.eta.eta_display if dispatch_result.eta else 'N/A'}")
+        
+        return dispatch_result
+        
+    except Exception as e:
+        print(f"❌ [AMBULANCE DISPATCH ERROR] {str(e)}")
+        import traceback
+        traceback.print_exc()
+        
+        raise HTTPException(
+            status_code=500,
+            detail="Ambulance dispatch failed. Please CALL 108 directly for emergencies."
+        )
+
+
+@app.get("/api/ambulance/track/{dispatch_id}")
+async def track_ambulance(dispatch_id: str):
+    """
+    🚑 TRACK AMBULANCE
+    
+    Get real-time status and location of a dispatched ambulance.
+    
+    Returns:
+    - Current status (dispatched, en_route, arriving, arrived)
+    - Remaining ETA
+    - Ambulance details
+    """
+    try:
+        print(f"🚑 [AMBULANCE TRACK] Tracking dispatch: {dispatch_id}")
+        
+        status = ambulance_service.get_dispatch_status(dispatch_id)
+        
+        if not status:
+            raise HTTPException(
+                status_code=404,
+                detail=f"Dispatch ID {dispatch_id} not found"
+            )
+        
+        print(f"   Status: {status['status']}")
+        print(f"   Remaining ETA: {status['remaining_eta_minutes']} mins")
+        
+        return status
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"❌ [AMBULANCE TRACK ERROR] {str(e)}")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to track ambulance. Please CALL 108 for updates."
+        )
+
+
+@app.get("/api/ambulance/first-aid/{emergency_type}")
+async def get_first_aid_tips(emergency_type: str, language: str = "en"):
+    """
+    🩺 GET FIRST AID TIPS
+    
+    Get first aid instructions while waiting for ambulance.
+    
+    Emergency types: cardiac, stroke, trauma, respiratory, general
+    Languages: en, hi, mr
+    """
+    tips_en = {
+        "cardiac": [
+            "Keep the patient calm and seated comfortably",
+            "Loosen any tight clothing around chest",
+            "If patient has prescribed nitroglycerin, help them take it",
+            "Be ready to perform CPR if patient becomes unresponsive",
+            "Do not give water or food to the patient"
+        ],
+        "stroke": [
+            "Note the time when symptoms started - critical for treatment",
+            "Keep patient lying down with head slightly elevated",
+            "Do not give any food, water, or medication",
+            "Keep the patient calm and reassured",
+            "Be ready to describe symptoms to paramedics"
+        ],
+        "trauma": [
+            "Do not move the patient unless absolutely necessary",
+            "Apply pressure to stop any bleeding with clean cloth",
+            "Keep the patient warm with blankets",
+            "Do not remove any objects embedded in wounds",
+            "Monitor breathing and consciousness"
+        ],
+        "respiratory": [
+            "Help patient sit upright to ease breathing",
+            "Loosen tight clothing around neck and chest",
+            "If patient uses inhaler, help them use it",
+            "Keep environment calm and reduce anxiety",
+            "Open windows for fresh air if safe"
+        ],
+        "general": [
+            "Keep the patient calm and comfortable",
+            "Monitor their breathing and consciousness",
+            "Clear the pathway for ambulance entry",
+            "Gather patient's ID and medical records",
+            "Keep phone line free for ambulance updates"
+        ]
+    }
+    
+    tips_hi = {
+        "cardiac": [
+            "मरीज को शांत और आराम से बैठाएं",
+            "छाती के आसपास कोई भी तंग कपड़े ढीले करें",
+            "अगर मरीज के पास निर्धारित नाइट्रोग्लिसरीन है, तो उसे लेने में मदद करें",
+            "अगर मरीज बेहोश हो जाए तो CPR देने के लिए तैयार रहें",
+            "मरीज को पानी या खाना न दें"
+        ],
+        "stroke": [
+            "लक्षण शुरू होने का समय नोट करें - इलाज के लिए महत्वपूर्ण",
+            "मरीज को सिर थोड़ा ऊंचा करके लिटाएं",
+            "कोई भी खाना, पानी या दवाई न दें",
+            "मरीज को शांत और आश्वस्त रखें",
+            "पैरामेडिक्स को लक्षण बताने के लिए तैयार रहें"
+        ],
+        "trauma": [
+            "जब तक बिल्कुल जरूरी न हो, मरीज को न हिलाएं",
+            "साफ कपड़े से दबाव डालकर रक्तस्राव रोकें",
+            "मरीज को कंबल से गर्म रखें",
+            "घाव में फंसी कोई भी चीज न निकालें",
+            "सांस और होश की निगरानी करें"
+        ],
+        "respiratory": [
+            "मरीज को सीधा बैठने में मदद करें",
+            "गले और छाती के आसपास तंग कपड़े ढीले करें",
+            "अगर मरीज इनहेलर इस्तेमाल करता है, तो मदद करें",
+            "माहौल शांत रखें और चिंता कम करें",
+            "अगर सुरक्षित हो तो ताजी हवा के लिए खिड़कियां खोलें"
+        ],
+        "general": [
+            "मरीज को शांत और आरामदायक रखें",
+            "उनकी सांस और होश की निगरानी करें",
+            "एम्बुलेंस के प्रवेश के लिए रास्ता साफ करें",
+            "मरीज की आईडी और मेडिकल रिकॉर्ड इकट्ठा करें",
+            "एम्बुलेंस अपडेट के लिए फोन लाइन खाली रखें"
+        ]
+    }
+    
+    tips_mr = {
+        "cardiac": [
+            "रुग्णाला शांत आणि आरामात बसवा",
+            "छातीभोवतीचे कोणतेही घट्ट कपडे सैल करा",
+            "रुग्णाकडे नायट्रोग्लिसरीन असल्यास, ते घेण्यास मदत करा",
+            "रुग्ण बेशुद्ध झाल्यास CPR देण्यास तयार राहा",
+            "रुग्णाला पाणी किंवा अन्न देऊ नका"
+        ],
+        "stroke": [
+            "लक्षणे सुरू झाल्याची वेळ नोंदवा - उपचारासाठी महत्त्वाचे",
+            "रुग्णाला डोके थोडे उंच करून झोपवा",
+            "कोणतेही अन्न, पाणी किंवा औषध देऊ नका",
+            "रुग्णाला शांत आणि धीर द्या",
+            "पॅरामेडिक्सना लक्षणे सांगण्यास तयार राहा"
+        ],
+        "trauma": [
+            "अत्यंत आवश्यक असल्याशिवाय रुग्णाला हलवू नका",
+            "स्वच्छ कापडाने दाबून रक्तस्त्राव थांबवा",
+            "रुग्णाला ब्लँकेटने उबदार ठेवा",
+            "जखमांमध्ये अडकलेली कोणतीही वस्तू काढू नका",
+            "श्वास आणि शुद्धीवर लक्ष ठेवा"
+        ],
+        "respiratory": [
+            "रुग्णाला सरळ बसण्यास मदत करा",
+            "मान आणि छातीभोवतीचे घट्ट कपडे सैल करा",
+            "रुग्ण इनहेलर वापरत असल्यास, मदत करा",
+            "वातावरण शांत ठेवा आणि चिंता कमी करा",
+            "सुरक्षित असल्यास ताज्या हवेसाठी खिडक्या उघडा"
+        ],
+        "general": [
+            "रुग्णाला शांत आणि आरामदायक ठेवा",
+            "त्यांच्या श्वासावर आणि शुद्धीवर लक्ष ठेवा",
+            "रुग्णवाहिकेच्या प्रवेशासाठी मार्ग मोकळा करा",
+            "रुग्णाची ओळखपत्र आणि वैद्यकीय नोंदी गोळा करा",
+            "रुग्णवाहिका अपडेटसाठी फोन लाइन मोकळी ठेवा"
+        ]
+    }
+    
+    # Select language
+    if language == "hi":
+        tips = tips_hi
+    elif language == "mr":
+        tips = tips_mr
+    else:
+        tips = tips_en
+    
+    # Get tips for emergency type
+    emergency_type_lower = emergency_type.lower()
+    first_aid = tips.get(emergency_type_lower, tips["general"])
+    
+    return {
+        "emergency_type": emergency_type_lower,
+        "language": language,
+        "tips": first_aid,
+        "emergency_number": "108",
+        "warning": "If condition worsens, call 108 immediately"
+    }
+
+
+@app.get("/api/health-check")
+async def health_check():
+    """System health check including emergency services"""
+    return {
+        "status": "healthy",
+        "services": {
+            "api": "running",
+            "emergency_triage": "available",
+            "hospital_routing": "available"
+        },
+        "emergency_number": "108",
+        "version": "2.0.0"
+    }
+
 
 # Run the server if executed directly
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ import AboutSection from './components/ui/AboutSection';
 import BuyMeCoffeeSection from './components/ui/BuyMeCoffeeSection';
 import AyushmanBharatCard from './components/ui/AyushmanBharatCard';
 import DisclaimerModal from './components/ui/DisclaimerModal';
+import { EmergencyButton } from './components/ui/EmergencyButton';
 
 // Simplified Translations
 const TRANSLATIONS = {
@@ -1222,6 +1223,13 @@ function App() {
                 🇮🇳 मराठी (Marathi)
               </LanguageButton>
             </LanguageButtons>
+
+            {/* 🚨 Emergency Button - Quick access on language selection page */}
+            <EmergencyButton 
+              language={language} 
+              showBanner={true} 
+              showQuickActions={true}
+            />
             
             <Disclaimer>
               ⚠️ This AI tool is for educational purposes only. Always consult a qualified healthcare professional.

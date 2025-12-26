@@ -89,6 +89,177 @@ class AdvancedDoctorSearchService:
                         "availability": "Tue-Sun: 11:00 AM - 6:00 PM",
                         "next_available": "Today 4:00 PM"
                     }
+                ],
+                "orthopedic": [
+                    {
+                        "name": "Dr. Sachin Tapasvi",
+                        "specialty": "Orthopedic Surgeon",
+                        "hospital": "Sancheti Hospital",
+                        "address": "Shivajinagar, Pune",
+                        "phone": "+91 20 6683 2500",
+                        "rating": 4.8,
+                        "reviews_count": 245,
+                        "consultation_fee": "₹1200",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MS Ortho, DNB",
+                        "latitude": 18.5285,
+                        "longitude": 73.8486,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 5:00 PM",
+                        "next_available": "Today 3:00 PM"
+                    }
+                ],
+                "ophthalmologist": [
+                    {
+                        "name": "Dr. Rajesh Naik",
+                        "specialty": "Ophthalmologist",
+                        "hospital": "National Institute of Ophthalmology",
+                        "address": "Ghole Road, Shivajinagar, Pune",
+                        "phone": "+91 20 2553 3900",
+                        "rating": 4.7,
+                        "reviews_count": 180,
+                        "consultation_fee": "₹800",
+                        "experience": "18+ years",
+                        "qualifications": "MBBS, MS Ophthalmology",
+                        "latitude": 18.5252,
+                        "longitude": 73.8489,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 6:00 PM",
+                        "next_available": "Today 11:00 AM"
+                    }
+                ],
+                "neurologist": [
+                    {
+                        "name": "Dr. Paresh Doshi",
+                        "specialty": "Neurologist",
+                        "hospital": "Deenanath Mangeshkar Hospital",
+                        "address": "Vakil Nagar, Erandwane, Pune",
+                        "phone": "+91 20 2613 2222",
+                        "rating": 4.8,
+                        "reviews_count": 165,
+                        "consultation_fee": "₹1200",
+                        "experience": "22+ years",
+                        "qualifications": "MBBS, MD, DM Neurology",
+                        "latitude": 18.5018,
+                        "longitude": 73.8636,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 10:00 AM - 4:00 PM",
+                        "next_available": "Tomorrow 10:00 AM"
+                    }
+                ],
+                "psychiatrist": [
+                    {
+                        "name": "Dr. Shubhangi Parkar",
+                        "specialty": "Psychiatrist",
+                        "hospital": "Ruby Hall Clinic",
+                        "address": "40, Sangamvadi, Sasoon Road, Pune",
+                        "phone": "+91 20 2613 6000",
+                        "rating": 4.6,
+                        "reviews_count": 120,
+                        "consultation_fee": "₹1000",
+                        "experience": "18+ years",
+                        "qualifications": "MBBS, MD Psychiatry",
+                        "latitude": 18.5204,
+                        "longitude": 73.8567,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 11:00 AM - 5:00 PM",
+                        "next_available": "Today 2:00 PM"
+                    }
+                ],
+                "pediatrician": [
+                    {
+                        "name": "Dr. Suhas Kate",
+                        "specialty": "Pediatrician",
+                        "hospital": "KEM Hospital",
+                        "address": "Rasta Peth, Pune",
+                        "phone": "+91 20 2602 6262",
+                        "rating": 4.7,
+                        "reviews_count": 210,
+                        "consultation_fee": "₹700",
+                        "experience": "15+ years",
+                        "qualifications": "MBBS, MD Pediatrics",
+                        "latitude": 18.5142,
+                        "longitude": 73.8707,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 7:00 PM",
+                        "next_available": "Today 4:00 PM"
+                    }
+                ],
+                "gynecologist": [
+                    {
+                        "name": "Dr. Asha Dalvi",
+                        "specialty": "Gynecologist",
+                        "hospital": "Jehangir Hospital",
+                        "address": "32, Sasoon Road, Pune",
+                        "phone": "+91 20 2605 5555",
+                        "rating": 4.8,
+                        "reviews_count": 195,
+                        "consultation_fee": "₹900",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD Obstetrics & Gynecology",
+                        "latitude": 18.5314,
+                        "longitude": 73.8446,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 6:00 PM",
+                        "next_available": "Today 3:30 PM"
+                    }
+                ],
+                "pulmonologist": [
+                    {
+                        "name": "Dr. Sandeep Salvi",
+                        "specialty": "Pulmonologist",
+                        "hospital": "Chest Research Foundation",
+                        "address": "Gabriel Road, Pune",
+                        "phone": "+91 20 2553 5555",
+                        "rating": 4.9,
+                        "reviews_count": 175,
+                        "consultation_fee": "₹1100",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MD Pulmonology",
+                        "latitude": 18.5285,
+                        "longitude": 73.8486,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 9:00 AM - 5:00 PM",
+                        "next_available": "Tomorrow 9:00 AM"
+                    }
+                ],
+                "urologist": [
+                    {
+                        "name": "Dr. Girish Ranade",
+                        "specialty": "Urologist",
+                        "hospital": "Ruby Hall Clinic",
+                        "address": "40, Sangamvadi, Sasoon Road, Pune",
+                        "phone": "+91 20 2613 6000",
+                        "rating": 4.7,
+                        "reviews_count": 140,
+                        "consultation_fee": "₹1000",
+                        "experience": "18+ years",
+                        "qualifications": "MBBS, MS, MCh Urology",
+                        "latitude": 18.5204,
+                        "longitude": 73.8567,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Today 11:30 AM"
+                    }
+                ],
+                "general": [
+                    {
+                        "name": "Dr. Prakash Patel",
+                        "specialty": "General Physician",
+                        "hospital": "Sahyadri Hospital",
+                        "address": "Deccan, Pune",
+                        "phone": "+91 20 6721 1000",
+                        "rating": 4.6,
+                        "reviews_count": 300,
+                        "consultation_fee": "₹500",
+                        "experience": "15+ years",
+                        "qualifications": "MBBS, MD General Medicine",
+                        "latitude": 18.5112,
+                        "longitude": 73.8471,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 8:00 AM - 8:00 PM",
+                        "next_available": "Today 10:00 AM"
+                    }
                 ]
             },
             "mumbai": {
@@ -129,6 +300,196 @@ class AdvancedDoctorSearchService:
                         "availability": "Mon-Fri: 8:00 AM - 6:00 PM",
                         "next_available": "Tomorrow 9:00 AM"
                     }
+                ],
+                "dermatologist": [
+                    {
+                        "name": "Dr. Jaishree Sharad",
+                        "specialty": "Dermatologist",
+                        "hospital": "Skinfiniti Aesthetic & Laser Clinic",
+                        "address": "Bandra West, Mumbai",
+                        "phone": "+91 22 2640 6666",
+                        "rating": 4.8,
+                        "reviews_count": 280,
+                        "consultation_fee": "₹1200",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD Dermatology",
+                        "latitude": 19.0595,
+                        "longitude": 72.8295,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 6:00 PM",
+                        "next_available": "Today 2:00 PM"
+                    }
+                ],
+                "orthopedic": [
+                    {
+                        "name": "Dr. Atul Shrivastava",
+                        "specialty": "Orthopedic Surgeon",
+                        "hospital": "Lilavati Hospital",
+                        "address": "Bandra Reclamation, Mumbai",
+                        "phone": "+91 22 2640 7777",
+                        "rating": 4.7,
+                        "reviews_count": 195,
+                        "consultation_fee": "₹1500",
+                        "experience": "18+ years",
+                        "qualifications": "MBBS, MS Ortho, FRCS",
+                        "latitude": 19.0519,
+                        "longitude": 72.8281,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 5:00 PM",
+                        "next_available": "Tomorrow 10:00 AM"
+                    }
+                ],
+                "ophthalmologist": [
+                    {
+                        "name": "Dr. Cyrus Shroff",
+                        "specialty": "Ophthalmologist",
+                        "hospital": "Shroff Eye Hospital",
+                        "address": "Bandra, Mumbai",
+                        "phone": "+91 22 6699 9999",
+                        "rating": 4.9,
+                        "reviews_count": 320,
+                        "consultation_fee": "₹1000",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MS Ophthalmology",
+                        "latitude": 19.0595,
+                        "longitude": 72.8295,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 6:00 PM",
+                        "next_available": "Today 11:00 AM"
+                    }
+                ],
+                "neurologist": [
+                    {
+                        "name": "Dr. Lekha Pandit",
+                        "specialty": "Neurologist",
+                        "hospital": "Kokilaben Dhirubhai Ambani Hospital",
+                        "address": "Four Bungalows, Andheri West, Mumbai",
+                        "phone": "+91 22 4269 6969",
+                        "rating": 4.8,
+                        "reviews_count": 210,
+                        "consultation_fee": "₹1800",
+                        "experience": "22+ years",
+                        "qualifications": "MBBS, MD, DM Neurology",
+                        "latitude": 19.1315,
+                        "longitude": 72.8269,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 10:00 AM - 4:00 PM",
+                        "next_available": "Tomorrow 10:00 AM"
+                    }
+                ],
+                "psychiatrist": [
+                    {
+                        "name": "Dr. Harish Shetty",
+                        "specialty": "Psychiatrist",
+                        "hospital": "L H Hiranandani Hospital",
+                        "address": "Powai, Mumbai",
+                        "phone": "+91 22 2576 3333",
+                        "rating": 4.7,
+                        "reviews_count": 165,
+                        "consultation_fee": "₹1200",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD Psychiatry",
+                        "latitude": 19.1207,
+                        "longitude": 72.9081,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Today 3:00 PM"
+                    }
+                ],
+                "pediatrician": [
+                    {
+                        "name": "Dr. Farokh Udwadia",
+                        "specialty": "Pediatrician",
+                        "hospital": "Breach Candy Hospital",
+                        "address": "Bhulabhai Desai Road, Mumbai",
+                        "phone": "+91 22 2366 7788",
+                        "rating": 4.8,
+                        "reviews_count": 240,
+                        "consultation_fee": "₹1000",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MD Pediatrics",
+                        "latitude": 18.9770,
+                        "longitude": 72.8038,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 6:00 PM",
+                        "next_available": "Today 4:00 PM"
+                    }
+                ],
+                "gynecologist": [
+                    {
+                        "name": "Dr. Sushma Deshmukh",
+                        "specialty": "Gynecologist",
+                        "hospital": "Hinduja Hospital",
+                        "address": "Mahim, Mumbai",
+                        "phone": "+91 22 2445 2222",
+                        "rating": 4.8,
+                        "reviews_count": 275,
+                        "consultation_fee": "₹1100",
+                        "experience": "22+ years",
+                        "qualifications": "MBBS, MD Obstetrics & Gynecology",
+                        "latitude": 19.0406,
+                        "longitude": 72.8414,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Today 2:30 PM"
+                    }
+                ],
+                "pulmonologist": [
+                    {
+                        "name": "Dr. Zarir Udwadia",
+                        "specialty": "Pulmonologist",
+                        "hospital": "Hinduja Hospital",
+                        "address": "Mahim, Mumbai",
+                        "phone": "+91 22 2445 2222",
+                        "rating": 4.9,
+                        "reviews_count": 195,
+                        "consultation_fee": "₹1500",
+                        "experience": "30+ years",
+                        "qualifications": "MBBS, MD, FRCP Pulmonology",
+                        "latitude": 19.0406,
+                        "longitude": 72.8414,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 9:00 AM - 4:00 PM",
+                        "next_available": "Tomorrow 9:00 AM"
+                    }
+                ],
+                "urologist": [
+                    {
+                        "name": "Dr. Mahesh Desai",
+                        "specialty": "Urologist",
+                        "hospital": "Muljibhai Patel Urological Hospital",
+                        "address": "Dr. E Moses Road, Mumbai",
+                        "phone": "+91 22 2308 7600",
+                        "rating": 4.8,
+                        "reviews_count": 180,
+                        "consultation_fee": "₹1200",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MS, MCh Urology",
+                        "latitude": 19.0109,
+                        "longitude": 72.8437,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Today 11:30 AM"
+                    }
+                ],
+                "general": [
+                    {
+                        "name": "Dr. Devi Shetty",
+                        "specialty": "General Physician",
+                        "hospital": "Narayana Health",
+                        "address": "Andheri East, Mumbai",
+                        "phone": "+91 22 6262 6262",
+                        "rating": 4.7,
+                        "reviews_count": 350,
+                        "consultation_fee": "₹700",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD General Medicine",
+                        "latitude": 19.1136,
+                        "longitude": 72.8697,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 8:00 AM - 8:00 PM",
+                        "next_available": "Today 10:00 AM"
+                    }
                 ]
             },
             "delhi": {
@@ -149,6 +510,215 @@ class AdvancedDoctorSearchService:
                         "source": "prominent_medical",
                         "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
                         "next_available": "Today 2:30 PM"
+                    }
+                ],
+                "dermatologist": [
+                    {
+                        "name": "Dr. Deepali Bhardwaj",
+                        "specialty": "Dermatologist",
+                        "hospital": "Max Super Speciality Hospital",
+                        "address": "Saket, New Delhi",
+                        "phone": "+91 11 2651 5050",
+                        "rating": 4.8,
+                        "reviews_count": 290,
+                        "consultation_fee": "₹1200",
+                        "experience": "18+ years",
+                        "qualifications": "MBBS, MD Dermatology",
+                        "latitude": 28.5239,
+                        "longitude": 77.2090,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 6:00 PM",
+                        "next_available": "Today 3:00 PM"
+                    }
+                ],
+                "orthopedic": [
+                    {
+                        "name": "Dr. Ashok Rajgopal",
+                        "specialty": "Orthopedic Surgeon",
+                        "hospital": "Fortis Memorial Research Institute",
+                        "address": "Sector 44, Gurgaon, Delhi NCR",
+                        "phone": "+91 124 496 2222",
+                        "rating": 4.9,
+                        "reviews_count": 380,
+                        "consultation_fee": "₹2000",
+                        "experience": "35+ years",
+                        "qualifications": "MBBS, MS Ortho, FRCS",
+                        "latitude": 28.4516,
+                        "longitude": 77.0716,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 4:00 PM",
+                        "next_available": "Tomorrow 9:00 AM"
+                    }
+                ],
+                "ophthalmologist": [
+                    {
+                        "name": "Dr. Mahipal Sachdev",
+                        "specialty": "Ophthalmologist",
+                        "hospital": "Centre for Sight",
+                        "address": "Safdarjung, New Delhi",
+                        "phone": "+91 11 4066 7777",
+                        "rating": 4.8,
+                        "reviews_count": 310,
+                        "consultation_fee": "₹1000",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MS Ophthalmology",
+                        "latitude": 28.5672,
+                        "longitude": 77.1947,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 6:00 PM",
+                        "next_available": "Today 11:00 AM"
+                    }
+                ],
+                "neurologist": [
+                    {
+                        "name": "Dr. Manjari Tripathi",
+                        "specialty": "Neurologist",
+                        "hospital": "AIIMS Delhi",
+                        "address": "Ansari Nagar, New Delhi",
+                        "phone": "+91 11 2658 8500",
+                        "rating": 4.9,
+                        "reviews_count": 450,
+                        "consultation_fee": "₹500",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MD, DM Neurology",
+                        "latitude": 28.5673,
+                        "longitude": 77.2100,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 9:00 AM - 4:00 PM",
+                        "next_available": "Next Week"
+                    }
+                ],
+                "psychiatrist": [
+                    {
+                        "name": "Dr. Nimesh Desai",
+                        "specialty": "Psychiatrist",
+                        "hospital": "IHBAS",
+                        "address": "Dilshad Garden, Delhi",
+                        "phone": "+91 11 2211 2233",
+                        "rating": 4.7,
+                        "reviews_count": 185,
+                        "consultation_fee": "₹800",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD Psychiatry",
+                        "latitude": 28.6909,
+                        "longitude": 77.3178,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 4:00 PM",
+                        "next_available": "Today 2:00 PM"
+                    }
+                ],
+                "pediatrician": [
+                    {
+                        "name": "Dr. Anupam Sibal",
+                        "specialty": "Pediatrician",
+                        "hospital": "Apollo Hospitals",
+                        "address": "Sarita Vihar, New Delhi",
+                        "phone": "+91 11 2987 1234",
+                        "rating": 4.8,
+                        "reviews_count": 320,
+                        "consultation_fee": "₹1200",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MD Pediatrics, FRCP",
+                        "latitude": 28.5355,
+                        "longitude": 77.2910,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 6:00 PM",
+                        "next_available": "Today 4:00 PM"
+                    }
+                ],
+                "gynecologist": [
+                    {
+                        "name": "Dr. Sonia Malik",
+                        "specialty": "Gynecologist",
+                        "hospital": "Southend Fertility",
+                        "address": "Greater Kailash, New Delhi",
+                        "phone": "+91 11 4140 4444",
+                        "rating": 4.8,
+                        "reviews_count": 265,
+                        "consultation_fee": "₹1500",
+                        "experience": "22+ years",
+                        "qualifications": "MBBS, MD Obstetrics & Gynecology",
+                        "latitude": 28.5539,
+                        "longitude": 77.2407,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Today 3:00 PM"
+                    }
+                ],
+                "pulmonologist": [
+                    {
+                        "name": "Dr. Randeep Guleria",
+                        "specialty": "Pulmonologist",
+                        "hospital": "AIIMS Delhi",
+                        "address": "Ansari Nagar, New Delhi",
+                        "phone": "+91 11 2658 8500",
+                        "rating": 4.9,
+                        "reviews_count": 380,
+                        "consultation_fee": "₹500",
+                        "experience": "30+ years",
+                        "qualifications": "MBBS, MD, DM Pulmonology",
+                        "latitude": 28.5673,
+                        "longitude": 77.2100,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Fri: 9:00 AM - 4:00 PM",
+                        "next_available": "Next Week"
+                    }
+                ],
+                "urologist": [
+                    {
+                        "name": "Dr. Anup Kumar",
+                        "specialty": "Urologist",
+                        "hospital": "Safdarjung Hospital",
+                        "address": "Safdarjung, New Delhi",
+                        "phone": "+91 11 2616 5060",
+                        "rating": 4.7,
+                        "reviews_count": 190,
+                        "consultation_fee": "₹500",
+                        "experience": "22+ years",
+                        "qualifications": "MBBS, MS, MCh Urology",
+                        "latitude": 28.5678,
+                        "longitude": 77.2000,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 9:00 AM - 4:00 PM",
+                        "next_available": "Today 11:00 AM"
+                    }
+                ],
+                "nephrologist": [
+                    {
+                        "name": "Dr. Sandeep Guleria",
+                        "specialty": "Nephrologist",
+                        "hospital": "Fortis Hospital",
+                        "address": "Vasant Kunj, New Delhi",
+                        "phone": "+91 11 4277 6222",
+                        "rating": 4.8,
+                        "reviews_count": 175,
+                        "consultation_fee": "₹1500",
+                        "experience": "20+ years",
+                        "qualifications": "MBBS, MD, DM Nephrology",
+                        "latitude": 28.5236,
+                        "longitude": 77.1537,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 10:00 AM - 5:00 PM",
+                        "next_available": "Tomorrow 10:00 AM"
+                    }
+                ],
+                "general": [
+                    {
+                        "name": "Dr. K K Aggarwal",
+                        "specialty": "General Physician",
+                        "hospital": "Moolchand Hospital",
+                        "address": "Lala Lajpat Rai Marg, New Delhi",
+                        "phone": "+91 11 4200 0000",
+                        "rating": 4.7,
+                        "reviews_count": 420,
+                        "consultation_fee": "₹600",
+                        "experience": "25+ years",
+                        "qualifications": "MBBS, MD General Medicine",
+                        "latitude": 28.5776,
+                        "longitude": 77.2384,
+                        "source": "prominent_medical",
+                        "availability": "Mon-Sat: 8:00 AM - 8:00 PM",
+                        "next_available": "Today 9:00 AM"
                     }
                 ]
             }

@@ -869,6 +869,17 @@ const DoctorRecommendations = ({
   if (loading) {
     return (
       <RecommendationContainer>
+        <RecommendationHeader>
+          <div className="icon">
+            <FaUserMd />
+          </div>
+          <h3>{t.title}</h3>
+          {onClose && (
+            <button className="close-button" onClick={onClose} title="Close">
+              <FaTimes />
+            </button>
+          )}
+        </RecommendationHeader>
         <LoadingSpinner>
           <div className="spinner"></div>
           {t.loading}
@@ -880,6 +891,17 @@ const DoctorRecommendations = ({
   if (error) {
     return (
       <RecommendationContainer>
+        <RecommendationHeader>
+          <div className="icon">
+            <FaUserMd />
+          </div>
+          <h3>{t.title}</h3>
+          {onClose && (
+            <button className="close-button" onClick={onClose} title="Close">
+              <FaTimes />
+            </button>
+          )}
+        </RecommendationHeader>
         <EmptyState>
           <div className="icon">
             <FaUserMd />
@@ -898,9 +920,11 @@ const DoctorRecommendations = ({
           <FaUserMd />
         </div>
         <h3>{t.title}</h3>
-        <button className="close-button" onClick={onClose} title="Close">
-          <FaTimes />
-        </button>
+        {onClose && (
+          <button className="close-button" onClick={onClose} title="Close">
+            <FaTimes />
+          </button>
+        )}
       </RecommendationHeader>
 
       <SpecialtyBadge>

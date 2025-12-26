@@ -136,6 +136,7 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
       requesting: "Getting Your Location...",
       success: "Location Detected Successfully!",
       error: "Location Permission Denied",
+      searchByCity: "🏙️ Search by City Instead",
       privacy: "🔒 Your location is only used to find nearby doctors and is not stored."
     },
     hi: {
@@ -152,6 +153,7 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
       requesting: "आपका स्थान प्राप्त कर रहे हैं...",
       success: "स्थान सफलतापूर्वक पहचान लिया गया!",
       error: "स्थान अनुमति अस्वीकार कर दी गई",
+      searchByCity: "🏙️ शहर द्वारा खोजें",
       privacy: "🔒 आपका स्थान केवल आस-पास के डॉक्टरों को खोजने के लिए उपयोग किया जाता है और संग्रहीत नहीं किया जाता।"
     },
     mr: {
@@ -168,6 +170,7 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
       requesting: "तुमचे स्थान मिळवत आहे...",
       success: "स्थान यशस्वीरित्या ओळखले गेले!",
       error: "स्थान परवानगी नाकारण्यात आली",
+      searchByCity: "🏙️ शहरानुसार शोधा",
       privacy: "🔒 तुमचे स्थान फक्त जवळच्या डॉक्टरांना शोधण्यासाठी वापरले जाते आणि संग्रहीत केले जात नाही."
     }
   };
@@ -210,10 +213,8 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
       console.error('Location request failed:', error);
       setLocationStatus('error');
       
-      // Auto-close after showing error
-      setTimeout(() => {
-        onLocationDenied();
-      }, 2000);
+      // Don't auto-close - let user click "Search by City" button
+      // This gives user clear path forward instead of just showing error
     } finally {
       setIsRequesting(false);
     }
@@ -221,9 +222,13 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
 
   const handleDeny = () => {
     setLocationStatus('denied');
-    setTimeout(() => {
-      onLocationDenied();
-    }, 1000);
+    // Proceed to city search instead of just closing
+    onLocationDenied();
+  };
+
+  const handleSearchByCity = () => {
+    // User chose to search by city after location denial/error
+    onLocationDenied();
   };
 
   return (
@@ -268,10 +273,24 @@ const LocationPermission = ({ onLocationGranted, onLocationDenied, language = 'e
         )}
         
         {locationStatus && (
-          <LocationStatus $success={locationStatus === 'success'}>
-            {locationStatus === 'success' ? <FaCheck /> : <FaTimes />}
-            {locationStatus === 'success' ? t.success : t.error}
-          </LocationStatus>
+          <>
+            <LocationStatus $success={locationStatus === 'success'}>
+              {locationStatus === 'success' ? <FaCheck /> : <FaTimes />}
+              {locationStatus === 'success' ? t.success : t.error}
+            </LocationStatus>
+            
+            {/* Show "Search by City" button when location is denied/error */}
+            {locationStatus === 'error' && (
+              <LocationButtons style={{ marginTop: '1rem' }}>
+                <LocationButton 
+                  className="primary" 
+                  onClick={handleSearchByCity}
+                >
+                  {t.searchByCity}
+                </LocationButton>
+              </LocationButtons>
+            )}
+          </>
         )}
         
         <LocationDescription style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
