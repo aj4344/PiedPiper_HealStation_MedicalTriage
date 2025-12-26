@@ -17,6 +17,7 @@ import {
   FaSync
 } from 'react-icons/fa';
 import axios from 'axios';
+import { API_BASE_URL } from '../../config/api';
 
 // ============ ANIMATIONS ============
 const pulse = keyframes`
@@ -483,7 +484,7 @@ export const AmbulanceETA = ({
   emergencyType = 'general',
   triageLevel = 2,
   language = 'en',
-  apiBaseUrl = 'http://127.0.0.1:8001',
+  apiBaseUrl = API_BASE_URL,
   onClose,
   autoDispatch = false
 }) => {

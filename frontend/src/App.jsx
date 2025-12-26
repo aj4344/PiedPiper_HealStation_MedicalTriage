@@ -13,6 +13,7 @@ import BuyMeCoffeeSection from './components/ui/BuyMeCoffeeSection';
 import AyushmanBharatCard from './components/ui/AyushmanBharatCard';
 import DisclaimerModal from './components/ui/DisclaimerModal';
 import { EmergencyButton } from './components/ui/EmergencyButton';
+import { API_BASE_URL, API_ENDPOINTS, getAudioUrl } from './config/api';
 
 // Simplified Translations
 const TRANSLATIONS = {
@@ -781,7 +782,7 @@ function App() {
 
   const checkApiConnection = async () => {
     try {
-      const response = await axios.get('http://127.0.0.1:8001/api', { timeout: 10000 });
+      const response = await axios.get(API_ENDPOINTS.health, { timeout: 10000 });
       if (response.status === 200) {
         setApiStatus('connected');
       }
@@ -855,7 +856,7 @@ function App() {
       formData.append('audio', wavFile);
       formData.append('language', language);
 
-      const response = await axios.post('http://127.0.0.1:8001/api/transcribe-audio', formData, {
+      const response = await axios.post(API_ENDPOINTS.transcribeAudio, formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
@@ -923,7 +924,7 @@ function App() {
   const pollAudioStatus = async (filename, maxAttempts = 20) => {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       try {
-        const response = await axios.get(`http://127.0.0.1:8001/api/audio-status/${filename}`);
+        const response = await axios.get(API_ENDPOINTS.audioStatus(filename));
         
         if (response.data.ready) {
           console.log(`🎵 Audio ready after ${attempt + 1} attempts, size: ${response.data.file_size} bytes`);
@@ -992,7 +993,7 @@ function App() {
       await new Promise(resolve => setTimeout(resolve, 200));
       
       // Send to API
-      const response = await axios.post('http://127.0.0.1:8001/api/get-doctor-response', {
+      const response = await axios.post(API_ENDPOINTS.getDoctorResponse, {
         patient_text: patientText,
         language: language,
         image_data: imageDataList,
@@ -1037,11 +1038,11 @@ function App() {
           const audioReady = await pollAudioStatus(filename);
           
           if (audioReady) {
-            finalAudioUrl = `http://127.0.0.1:8001${audioPath}`;
+            finalAudioUrl = getAudioUrl(audioPath);
             console.log('🎵 Audio URL constructed:', finalAudioUrl);
           } else {
             console.log('⚠️ Audio polling timeout, but proceeding with URL');
-            finalAudioUrl = `http://127.0.0.1:8001${audioPath}`;
+            finalAudioUrl = getAudioUrl(audioPath);
           }
         } else {
           console.log('⚠️ No audio_url received from API');

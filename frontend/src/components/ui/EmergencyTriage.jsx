@@ -21,6 +21,7 @@ import {
 } from 'react-icons/fa';
 import axios from 'axios';
 import AmbulanceETA from './AmbulanceETA';
+import { API_BASE_URL } from '../../config/api';
 
 // ============ ANIMATIONS ============
 const pulse = keyframes`
@@ -891,7 +892,7 @@ export const EmergencyTriage = ({
   language = 'en',
   initialSymptoms = '',
   userLocation = null,
-  apiBaseUrl = 'http://127.0.0.1:8001'
+  apiBaseUrl = API_BASE_URL
 }) => {
   const [symptoms, setSymptoms] = useState(initialSymptoms);
   const [selectedQuickSymptoms, setSelectedQuickSymptoms] = useState([]);

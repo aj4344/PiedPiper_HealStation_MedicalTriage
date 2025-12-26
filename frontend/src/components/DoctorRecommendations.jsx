@@ -9,6 +9,7 @@ import {
 } from 'react-icons/fa';
 import axios from 'axios';
 import { media } from '../styles/breakpoints';
+import { API_ENDPOINTS } from '../config/api';
 
 // Use existing icons instead of importing new ones
 const FaKidney = FaStethoscope;   // Using stethoscope icon for kidney
@@ -753,7 +754,7 @@ const DoctorRecommendations = ({
       console.log('📤 API Request Data:', requestData);
       console.log('🎯 Expected: Hospitals near Pune coordinates');
       
-      const response = await axios.post('http://127.0.0.1:8001/api/search-doctors', requestData);
+      const response = await axios.post(API_ENDPOINTS.searchDoctors, requestData);
       
       console.log('📥 API Response:', response.data);
       console.log('👨‍⚕️ Doctors found:', response.data.doctors?.length || 0);
@@ -810,7 +811,7 @@ const DoctorRecommendations = ({
     setError(null);
     
     try {
-      const response = await axios.post('http://127.0.0.1:8001/api/search-doctors-by-city', {
+      const response = await axios.post(API_ENDPOINTS.searchDoctorsByCity, {
         city: searchCity.trim(),
         specialty: searchSpecialty.trim(),
         language: language,
