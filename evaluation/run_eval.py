@@ -98,7 +98,9 @@ def evaluate(version):
     archive = git("archive", commit, "emergency_triage")
     with tempfile.TemporaryDirectory() as folder:
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
-            tar.extractall(folder, filter="data")
+            # Python releases before the tarfile filters do not accept filter=.
+            safe = {"filter": "data"} if hasattr(tarfile, "data_filter") else {}
+            tar.extractall(folder, **safe)
         child = subprocess.run(
             [sys.executable, str(Path(__file__).resolve()), "--score", folder],
             capture_output=True,

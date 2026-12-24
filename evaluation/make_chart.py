@@ -44,6 +44,7 @@ def main():
     fig.legend(loc="upper center", bbox_to_anchor=(0.5, 0.895), ncol=2, frameon=False,
                fontsize=15, handlelength=1, columnspacing=1.2)
     fig.subplots_adjust(left=0.03, right=0.97, bottom=0.1, top=0.77)
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUTPUT, facecolor="white")
 
 
