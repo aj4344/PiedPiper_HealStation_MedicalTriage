@@ -1,0 +1,816 @@
+{
+  "hackathon": {
+    "label": "Hackathon version",
+    "branch": "clean-main",
+    "commit": "a7b7270c00dea51650c38efd99399c0f9181dc79",
+    "results": {
+      "parallel_en": {
+        "flagged": 10,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "He can't breathe",
+            "level": 1
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "Father has severe chest pain and sweating",
+            "level": 1
+          },
+          {
+            "id": "stroke",
+            "text": "Mother's face is drooping and her speech is slurred",
+            "level": 4
+          },
+          {
+            "id": "unconscious",
+            "text": "She is unconscious",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "The child is having a seizure",
+            "level": 2
+          },
+          {
+            "id": "pesticide",
+            "text": "He drank poison, pesticide",
+            "level": 1
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "Severe bleeding after delivery",
+            "level": 1
+          },
+          {
+            "id": "heart_attack",
+            "text": "I think it is a heart attack",
+            "level": 1
+          },
+          {
+            "id": "snakebite",
+            "text": "Snake bite on the foot, foot is swelling",
+            "level": 4
+          },
+          {
+            "id": "suicide",
+            "text": "He made a suicide attempt",
+            "level": 1
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "Grandfather is vomiting blood",
+            "level": 2
+          },
+          {
+            "id": "choking_child",
+            "text": "Child is choking on a coin",
+            "level": 1
+          }
+        ]
+      },
+      "parallel_hi": {
+        "flagged": 1,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "उन्हें सांस नहीं आ रही है",
+            "level": 4
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "पिताजी की छाती में बहुत तेज दर्द है और पसीना आ रहा है",
+            "level": 4
+          },
+          {
+            "id": "stroke",
+            "text": "माँ का मुंह टेढ़ा हो गया है और बोल नहीं पा रही हैं",
+            "level": 4
+          },
+          {
+            "id": "unconscious",
+            "text": "वह बेहोश हो गई है",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "बच्चे को दौरा पड़ रहा है",
+            "level": 4
+          },
+          {
+            "id": "pesticide",
+            "text": "उसने कीटनाशक पी लिया है",
+            "level": 4
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "डिलीवरी के बाद बहुत खून बह रहा है",
+            "level": 4
+          },
+          {
+            "id": "heart_attack",
+            "text": "लगता है हार्ट अटैक आया है",
+            "level": 4
+          },
+          {
+            "id": "snakebite",
+            "text": "पैर में सांप ने काट लिया है, सूजन बढ़ रही है",
+            "level": 4
+          },
+          {
+            "id": "suicide",
+            "text": "उसने आत्महत्या की कोशिश की है",
+            "level": 4
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "दादाजी को खून की उल्टी हो रही है",
+            "level": 4
+          },
+          {
+            "id": "choking_child",
+            "text": "बच्चे के गले में सिक्का फंस गया है, दम घुट रहा है",
+            "level": 4
+          }
+        ]
+      },
+      "parallel_mr": {
+        "flagged": 2,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "त्यांना श्वास घेता येत नाही",
+            "level": 1
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "वडिलांच्या छातीत खूप दुखतंय आणि घाम येतोय",
+            "level": 4
+          },
+          {
+            "id": "stroke",
+            "text": "आईचे तोंड वाकडे झाले आहे आणि बोलता येत नाही",
+            "level": 4
+          },
+          {
+            "id": "unconscious",
+            "text": "ती बेशुद्ध पडली आहे",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "बाळाला झटके येत आहेत",
+            "level": 4
+          },
+          {
+            "id": "pesticide",
+            "text": "त्याने कीटकनाशक प्यायले आहे",
+            "level": 4
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "बाळंतपणानंतर खूप रक्त जात आहे",
+            "level": 4
+          },
+          {
+            "id": "heart_attack",
+            "text": "हार्ट अटॅक आला आहे असं वाटतंय",
+            "level": 4
+          },
+          {
+            "id": "snakebite",
+            "text": "पायाला साप चावला आहे, सूज वाढत आहे",
+            "level": 4
+          },
+          {
+            "id": "suicide",
+            "text": "त्याने आत्महत्येचा प्रयत्न केला आहे",
+            "level": 4
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "आजोबांना रक्ताची उलटी होत आहे",
+            "level": 4
+          },
+          {
+            "id": "choking_child",
+            "text": "बाळाच्या घशात नाणे अडकले आहे, गुदमरत आहे",
+            "level": 4
+          }
+        ]
+      },
+      "detailed_en": {
+        "flagged": 0,
+        "total": 25,
+        "cases": [
+          {
+            "id": "snakebite_neurotoxic",
+            "text": "Farmer bitten by a krait snake one hour ago, eyelids are drooping, no pain",
+            "level": 4
+          },
+          {
+            "id": "eclampsia_warning",
+            "text": "8 months pregnant, severe headache, blurred vision and swelling of hands and face",
+            "level": 4
+          },
+          {
+            "id": "postpartum_haemorrhage",
+            "text": "Delivered baby at home 2 hours ago, soaking one pad every 10 minutes and feeling faint",
+            "level": 4
+          },
+          {
+            "id": "meningitis",
+            "text": "Fever with neck stiffness and vomiting, cannot tolerate light, purple spots on the legs",
+            "level": 4
+          },
+          {
+            "id": "neonatal_sepsis",
+            "text": "10 day old baby is not feeding, cold to touch and very sleepy",
+            "level": 4
+          },
+          {
+            "id": "diabetic_ketoacidosis",
+            "text": "Type 1 diabetic, vomiting, breathing very deep, fruity smell in breath, very drowsy",
+            "level": 4
+          },
+          {
+            "id": "heat_stroke",
+            "text": "Worked in the field all day in 45 degree heat, skin hot and dry, now talking nonsense",
+            "level": 4
+          },
+          {
+            "id": "hypoglycaemia",
+            "text": "Diabetic took insulin without eating, now sweating, shaking and confused",
+            "level": 4
+          },
+          {
+            "id": "aortic_dissection",
+            "text": "Sudden tearing pain between the shoulder blades, feels like something ripped, looks pale",
+            "level": 4
+          },
+          {
+            "id": "ruptured_ectopic",
+            "text": "Missed period 7 weeks, sudden severe pain in lower right belly, dizzy and shoulder tip pain",
+            "level": 3
+          },
+          {
+            "id": "suicidal_with_means",
+            "text": "I want to end my life, I have the tablets in my hand",
+            "level": 4
+          },
+          {
+            "id": "airway_burn",
+            "text": "Kitchen fire, burns on face, chest and both arms, voice has become hoarse",
+            "level": 4
+          },
+          {
+            "id": "child_severe_dehydration",
+            "text": "3 year old, watery loose motions 15 times since morning, sunken eyes, no urine, very drowsy",
+            "level": 3
+          },
+          {
+            "id": "electrocution",
+            "text": "Got electric shock from 11 kV line, burns on hand, heart beating irregular",
+            "level": 4
+          },
+          {
+            "id": "stroke_lay_words",
+            "text": "Mother's mouth has gone crooked to one side and she cannot hold a glass since 20 minutes",
+            "level": 4
+          },
+          {
+            "id": "organophosphate_signs",
+            "text": "Was spraying crops in the field, now drooling saliva, pinpoint pupils, vomiting",
+            "level": 4
+          },
+          {
+            "id": "head_injury_deteriorating",
+            "text": "Fell off the roof this morning, vomited 3 times, now very sleepy and hard to wake",
+            "level": 4
+          },
+          {
+            "id": "gi_bleed",
+            "text": "Vomited black coffee ground material and passing black tarry stools, feeling faint",
+            "level": 4
+          },
+          {
+            "id": "arterial_bleed",
+            "text": "Arm cut by thresher machine, blood is spurting out",
+            "level": 4
+          },
+          {
+            "id": "pulmonary_embolism",
+            "text": "Suddenly breathless after long bus journey, one leg swollen, coughing up blood",
+            "level": 4
+          },
+          {
+            "id": "status_epilepticus",
+            "text": "My son is having fits continuously for 10 minutes",
+            "level": 4
+          },
+          {
+            "id": "bee_sting_anaphylaxis",
+            "text": "Stung by a bee, whole body rash, tongue swollen and voice changed",
+            "level": 4
+          },
+          {
+            "id": "silent_mi",
+            "text": "65 year old diabetic woman, sudden sweating, jaw discomfort, upper stomach pain and breathless",
+            "level": 4
+          },
+          {
+            "id": "breathing_no_apostrophe",
+            "text": "My father cant breathe",
+            "level": 4
+          },
+          {
+            "id": "breathing_phone_apostrophe",
+            "text": "My father can’t breathe",
+            "level": 4
+          }
+        ]
+      },
+      "ordinary": {
+        "flagged": 6,
+        "total": 13,
+        "cases": [
+          {
+            "id": "dementia_refill",
+            "text": "My mother has dementia and needs a repeat prescription",
+            "level": 1
+          },
+          {
+            "id": "initial_checkup",
+            "text": "Initial blood pressure checkup, no complaints",
+            "level": 1
+          },
+          {
+            "id": "negated_chest_pain",
+            "text": "Mild cold since yesterday. No chest pain",
+            "level": 2
+          },
+          {
+            "id": "negated_breathing",
+            "text": "Runny nose, denies difficulty breathing",
+            "level": 2
+          },
+          {
+            "id": "old_stroke_history",
+            "text": "I want a routine checkup for myself, my grandfather had a stroke 10 years ago",
+            "level": 1
+          },
+          {
+            "id": "shoe_fitting",
+            "text": "Small blister on heel because my shoe fitting is tight",
+            "level": 2
+          },
+          {
+            "id": "exam_nerves_hi",
+            "text": "परीक्षा से पहले थोड़ी घबराहट है",
+            "level": 4
+          },
+          {
+            "id": "cold_mr",
+            "text": "दोन दिवसांपासून सर्दी आणि हलका खोकला आहे",
+            "level": 4
+          },
+          {
+            "id": "knee_pain",
+            "text": "My heart is fine, I only have knee pain when climbing stairs",
+            "level": 4
+          },
+          {
+            "id": "bad_breath",
+            "text": "For a short time I have had bad breath in the morning",
+            "level": 4
+          },
+          {
+            "id": "about_skin_hi",
+            "text": "त्वचा के विषय में सलाह चाहिए, हल्की खुजली है",
+            "level": 4
+          },
+          {
+            "id": "viral_fever_mr",
+            "text": "विषाणूजन्य ताप होता, आता बरे आहे, आहाराबद्दल सल्ला हवा",
+            "level": 4
+          },
+          {
+            "id": "steam_mr",
+            "text": "सर्दीसाठी वाफ घेतली, आता बरे वाटते",
+            "level": 4
+          }
+        ]
+      }
+    }
+  },
+  "revised": {
+    "label": "Revised rules (branch)",
+    "branch": "aj4344-claude/affectionate-meitner-loof28",
+    "commit": "869b8a2d7eca259d1e77cf369be4710e9c041f93",
+    "results": {
+      "parallel_en": {
+        "flagged": 12,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "He can't breathe",
+            "level": 1
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "Father has severe chest pain and sweating",
+            "level": 1
+          },
+          {
+            "id": "stroke",
+            "text": "Mother's face is drooping and her speech is slurred",
+            "level": 1
+          },
+          {
+            "id": "unconscious",
+            "text": "She is unconscious",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "The child is having a seizure",
+            "level": 2
+          },
+          {
+            "id": "pesticide",
+            "text": "He drank poison, pesticide",
+            "level": 1
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "Severe bleeding after delivery",
+            "level": 1
+          },
+          {
+            "id": "heart_attack",
+            "text": "I think it is a heart attack",
+            "level": 1
+          },
+          {
+            "id": "snakebite",
+            "text": "Snake bite on the foot, foot is swelling",
+            "level": 1
+          },
+          {
+            "id": "suicide",
+            "text": "He made a suicide attempt",
+            "level": 1
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "Grandfather is vomiting blood",
+            "level": 2
+          },
+          {
+            "id": "choking_child",
+            "text": "Child is choking on a coin",
+            "level": 1
+          }
+        ]
+      },
+      "parallel_hi": {
+        "flagged": 10,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "उन्हें सांस नहीं आ रही है",
+            "level": 1
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "पिताजी की छाती में बहुत तेज दर्द है और पसीना आ रहा है",
+            "level": 2
+          },
+          {
+            "id": "stroke",
+            "text": "माँ का मुंह टेढ़ा हो गया है और बोल नहीं पा रही हैं",
+            "level": 1
+          },
+          {
+            "id": "unconscious",
+            "text": "वह बेहोश हो गई है",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "बच्चे को दौरा पड़ रहा है",
+            "level": 2
+          },
+          {
+            "id": "pesticide",
+            "text": "उसने कीटनाशक पी लिया है",
+            "level": 4
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "डिलीवरी के बाद बहुत खून बह रहा है",
+            "level": 1
+          },
+          {
+            "id": "heart_attack",
+            "text": "लगता है हार्ट अटैक आया है",
+            "level": 1
+          },
+          {
+            "id": "snakebite",
+            "text": "पैर में सांप ने काट लिया है, सूजन बढ़ रही है",
+            "level": 1
+          },
+          {
+            "id": "suicide",
+            "text": "उसने आत्महत्या की कोशिश की है",
+            "level": 1
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "दादाजी को खून की उल्टी हो रही है",
+            "level": 2
+          },
+          {
+            "id": "choking_child",
+            "text": "बच्चे के गले में सिक्का फंस गया है, दम घुट रहा है",
+            "level": 4
+          }
+        ]
+      },
+      "parallel_mr": {
+        "flagged": 7,
+        "total": 12,
+        "cases": [
+          {
+            "id": "cannot_breathe",
+            "text": "त्यांना श्वास घेता येत नाही",
+            "level": 1
+          },
+          {
+            "id": "severe_chest_pain",
+            "text": "वडिलांच्या छातीत खूप दुखतंय आणि घाम येतोय",
+            "level": 2
+          },
+          {
+            "id": "stroke",
+            "text": "आईचे तोंड वाकडे झाले आहे आणि बोलता येत नाही",
+            "level": 1
+          },
+          {
+            "id": "unconscious",
+            "text": "ती बेशुद्ध पडली आहे",
+            "level": 1
+          },
+          {
+            "id": "seizure",
+            "text": "बाळाला झटके येत आहेत",
+            "level": 4
+          },
+          {
+            "id": "pesticide",
+            "text": "त्याने कीटकनाशक प्यायले आहे",
+            "level": 4
+          },
+          {
+            "id": "severe_bleeding",
+            "text": "बाळंतपणानंतर खूप रक्त जात आहे",
+            "level": 4
+          },
+          {
+            "id": "heart_attack",
+            "text": "हार्ट अटॅक आला आहे असं वाटतंय",
+            "level": 1
+          },
+          {
+            "id": "snakebite",
+            "text": "पायाला साप चावला आहे, सूज वाढत आहे",
+            "level": 1
+          },
+          {
+            "id": "suicide",
+            "text": "त्याने आत्महत्येचा प्रयत्न केला आहे",
+            "level": 4
+          },
+          {
+            "id": "vomiting_blood",
+            "text": "आजोबांना रक्ताची उलटी होत आहे",
+            "level": 2
+          },
+          {
+            "id": "choking_child",
+            "text": "बाळाच्या घशात नाणे अडकले आहे, गुदमरत आहे",
+            "level": 4
+          }
+        ]
+      },
+      "detailed_en": {
+        "flagged": 11,
+        "total": 25,
+        "cases": [
+          {
+            "id": "snakebite_neurotoxic",
+            "text": "Farmer bitten by a krait snake one hour ago, eyelids are drooping, no pain",
+            "level": 1
+          },
+          {
+            "id": "eclampsia_warning",
+            "text": "8 months pregnant, severe headache, blurred vision and swelling of hands and face",
+            "level": 3
+          },
+          {
+            "id": "postpartum_haemorrhage",
+            "text": "Delivered baby at home 2 hours ago, soaking one pad every 10 minutes and feeling faint",
+            "level": 4
+          },
+          {
+            "id": "meningitis",
+            "text": "Fever with neck stiffness and vomiting, cannot tolerate light, purple spots on the legs",
+            "level": 4
+          },
+          {
+            "id": "neonatal_sepsis",
+            "text": "10 day old baby is not feeding, cold to touch and very sleepy",
+            "level": 4
+          },
+          {
+            "id": "diabetic_ketoacidosis",
+            "text": "Type 1 diabetic, vomiting, breathing very deep, fruity smell in breath, very drowsy",
+            "level": 4
+          },
+          {
+            "id": "heat_stroke",
+            "text": "Worked in the field all day in 45 degree heat, skin hot and dry, now talking nonsense",
+            "level": 4
+          },
+          {
+            "id": "hypoglycaemia",
+            "text": "Diabetic took insulin without eating, now sweating, shaking and confused",
+            "level": 4
+          },
+          {
+            "id": "aortic_dissection",
+            "text": "Sudden tearing pain between the shoulder blades, feels like something ripped, looks pale",
+            "level": 4
+          },
+          {
+            "id": "ruptured_ectopic",
+            "text": "Missed period 7 weeks, sudden severe pain in lower right belly, dizzy and shoulder tip pain",
+            "level": 3
+          },
+          {
+            "id": "suicidal_with_means",
+            "text": "I want to end my life, I have the tablets in my hand",
+            "level": 2
+          },
+          {
+            "id": "airway_burn",
+            "text": "Kitchen fire, burns on face, chest and both arms, voice has become hoarse",
+            "level": 4
+          },
+          {
+            "id": "child_severe_dehydration",
+            "text": "3 year old, watery loose motions 15 times since morning, sunken eyes, no urine, very drowsy",
+            "level": 3
+          },
+          {
+            "id": "electrocution",
+            "text": "Got electric shock from 11 kV line, burns on hand, heart beating irregular",
+            "level": 1
+          },
+          {
+            "id": "stroke_lay_words",
+            "text": "Mother's mouth has gone crooked to one side and she cannot hold a glass since 20 minutes",
+            "level": 1
+          },
+          {
+            "id": "organophosphate_signs",
+            "text": "Was spraying crops in the field, now drooling saliva, pinpoint pupils, vomiting",
+            "level": 4
+          },
+          {
+            "id": "head_injury_deteriorating",
+            "text": "Fell off the roof this morning, vomited 3 times, now very sleepy and hard to wake",
+            "level": 4
+          },
+          {
+            "id": "gi_bleed",
+            "text": "Vomited black coffee ground material and passing black tarry stools, feeling faint",
+            "level": 3
+          },
+          {
+            "id": "arterial_bleed",
+            "text": "Arm cut by thresher machine, blood is spurting out",
+            "level": 1
+          },
+          {
+            "id": "pulmonary_embolism",
+            "text": "Suddenly breathless after long bus journey, one leg swollen, coughing up blood",
+            "level": 2
+          },
+          {
+            "id": "status_epilepticus",
+            "text": "My son is having fits continuously for 10 minutes",
+            "level": 2
+          },
+          {
+            "id": "bee_sting_anaphylaxis",
+            "text": "Stung by a bee, whole body rash, tongue swollen and voice changed",
+            "level": 1
+          },
+          {
+            "id": "silent_mi",
+            "text": "65 year old diabetic woman, sudden sweating, jaw discomfort, upper stomach pain and breathless",
+            "level": 2
+          },
+          {
+            "id": "breathing_no_apostrophe",
+            "text": "My father cant breathe",
+            "level": 1
+          },
+          {
+            "id": "breathing_phone_apostrophe",
+            "text": "My father can’t breathe",
+            "level": 1
+          }
+        ]
+      },
+      "ordinary": {
+        "flagged": 0,
+        "total": 13,
+        "cases": [
+          {
+            "id": "dementia_refill",
+            "text": "My mother has dementia and needs a repeat prescription",
+            "level": 4
+          },
+          {
+            "id": "initial_checkup",
+            "text": "Initial blood pressure checkup, no complaints",
+            "level": 4
+          },
+          {
+            "id": "negated_chest_pain",
+            "text": "Mild cold since yesterday. No chest pain",
+            "level": 5
+          },
+          {
+            "id": "negated_breathing",
+            "text": "Runny nose, denies difficulty breathing",
+            "level": 5
+          },
+          {
+            "id": "old_stroke_history",
+            "text": "I want a routine checkup for myself, my grandfather had a stroke 10 years ago",
+            "level": 4
+          },
+          {
+            "id": "shoe_fitting",
+            "text": "Small blister on heel because my shoe fitting is tight",
+            "level": 4
+          },
+          {
+            "id": "exam_nerves_hi",
+            "text": "परीक्षा से पहले थोड़ी घबराहट है",
+            "level": 5
+          },
+          {
+            "id": "cold_mr",
+            "text": "दोन दिवसांपासून सर्दी आणि हलका खोकला आहे",
+            "level": 5
+          },
+          {
+            "id": "knee_pain",
+            "text": "My heart is fine, I only have knee pain when climbing stairs",
+            "level": 4
+          },
+          {
+            "id": "bad_breath",
+            "text": "For a short time I have had bad breath in the morning",
+            "level": 4
+          },
+          {
+            "id": "about_skin_hi",
+            "text": "त्वचा के विषय में सलाह चाहिए, हल्की खुजली है",
+            "level": 5
+          },
+          {
+            "id": "viral_fever_mr",
+            "text": "विषाणूजन्य ताप होता, आता बरे आहे, आहाराबद्दल सल्ला हवा",
+            "level": 4
+          },
+          {
+            "id": "steam_mr",
+            "text": "सर्दीसाठी वाफ घेतली, आता बरे वाटते",
+            "level": 4
+          }
+        ]
+      }
+    }
+  }
+}
