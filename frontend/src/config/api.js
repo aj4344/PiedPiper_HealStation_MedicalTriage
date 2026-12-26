@@ -9,8 +9,8 @@ export const API_ENDPOINTS = {
   audioStatus: (filename) => `${API_BASE_URL}/api/audio-status/${filename}`,
   searchDoctors: `${API_BASE_URL}/api/search-doctors`,
   searchDoctorsByCity: `${API_BASE_URL}/api/search-doctors-by-city`,
-  emergencyClassify: `${API_BASE_URL}/api/emergency/classify`,
-  emergencyHospitals: `${API_BASE_URL}/api/emergency/hospitals`,
+  emergencyClassify: `${API_BASE_URL}/api/emergency-triage`,
+  emergencyHospitals: `${API_BASE_URL}/api/emergency-hospitals`,
   health: `${API_BASE_URL}/api`,
 };
 

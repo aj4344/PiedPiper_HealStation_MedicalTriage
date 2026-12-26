@@ -43,10 +43,19 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Configure CORS for frontend integration
+# Configure CORS for frontend integration.
+# CORS_ORIGINS is a comma-separated list of allowed frontend origins.
+CORS_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+    ).split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # For production, replace with specific origins
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

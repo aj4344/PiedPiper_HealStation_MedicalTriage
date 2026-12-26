@@ -1,8 +1,7 @@
 {
-  "hackathon": {
-    "label": "Hackathon version",
-    "branch": "clean-main",
-    "commit": "a7b7270c00dea51650c38efd99399c0f9181dc79",
+  "baseline": {
+    "label": "Hackathon version (Dec 2025)",
+    "package": "evaluation/baseline_dec2025",
     "results": {
       "parallel_en": {
         "flagged": 10,
@@ -407,9 +406,8 @@
     }
   },
   "revised": {
-    "label": "Revised rules (branch)",
-    "branch": "aj4344-claude/affectionate-meitner-loof28",
-    "commit": "869b8a2d7eca259d1e77cf369be4710e9c041f93",
+    "label": "Revised rules (current)",
+    "package": "emergency_triage",
     "results": {
       "parallel_en": {
         "flagged": 12,

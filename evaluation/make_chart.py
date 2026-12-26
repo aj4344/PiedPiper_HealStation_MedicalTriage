@@ -17,12 +17,12 @@ HERE = Path(__file__).resolve().parent
 OUTPUT = HERE.parent / "docs" / "images" / "language-gap.png"
 INK, MUTED = "#191919", "#666666"
 LANGUAGES = [("parallel_en", "English"), ("parallel_hi", "Hindi"), ("parallel_mr", "Marathi")]
-SERIES = [("hackathon", "Hackathon version", "#257de0"), ("revised", "Revised rules", "#f47230")]
+SERIES = [("baseline", "Hackathon version", "#257de0"), ("revised", "Revised rules", "#f47230")]
 
 
 def main():
     report = json.loads((HERE / "results.json").read_text(encoding="utf-8"))
-    total = report["hackathon"]["results"]["parallel_en"]["total"]
+    total = report["baseline"]["results"]["parallel_en"]["total"]
 
     plt.rcParams.update({"font.size": 17, "text.color": INK})
     fig, ax = plt.subplots(figsize=(6, 5), dpi=200)

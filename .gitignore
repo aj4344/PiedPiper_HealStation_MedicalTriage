@@ -77,9 +77,6 @@ htmlcov/
 * - Copy.*
 * - Copy - Copy.*
 
-# YoYo AI version control directory
-.yoyo/
-
 # Windows
 Thumbs.db
 ehthumbs.db
@@ -91,10 +88,6 @@ Desktop.ini
 .LSOverride
 
 # Development tools
-.cursor/
-.mcp-debug-tools/
-.playwright-mcp/
-.superdesign/
 node_modules/
 *.jpeg
 *.jpg

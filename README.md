@@ -1,28 +1,22 @@
 # HealStation AI
 
-A multilingual triage prototype that turns a patient's voice, photos and reports into an urgency level and a specialist suggestion, with a study of where it fails across languages.
+HealStation AI is a multilingual (English, Hindi, Marathi) clinical triage prototype that combines voice, text, image and PDF consultation with a separate, deterministic emergency rule engine. It is accompanied by a reproducible analysis of how that rule engine fails across languages.
 
-**Second Place, national-level SciTech Innovation Hackathon 2025, Science and Technology Park, Pune (December 2025)**
+**Second Place, SciTech Innovation Hackathon 2025, Science and Technology Park, Pune (December 2025).**
 
-[Paper](https://doi.org/10.64388/IREV9I11-1718336) · [Evaluation](#evaluation) · [Offline version](https://github.com/aj4344/gemma-guardians-HealstationAI)
-
-![Python 3.11](https://img.shields.io/badge/Python-3.11-blue) ![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688) ![React 19](https://img.shields.io/badge/React-19-61DAFB) [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
+[Evaluation](#evaluation) · [Design decisions](#design-decisions) · [Research follow-ups](#research-follow-ups) · [Run locally](#run-locally)
 
 <p align="center"><img src="docs/images/hero.png" width="380" alt="HealStation AI language screen with English, Hindi and Marathi options and an emergency help button"></p>
 
-*Updated interface design of the same project, April 2026. This repository contains the December 2025 hackathon version.*
+*A later interface mockup of the same project. The code in this repository is the December 2025 prototype with revised emergency rules, so the running app looks different.*
 
-## At a glance
+## Summary
 
-- **A complete system in 3 languages:** English, Hindi and Marathi, with voice, text, image and PDF input.
-- **Main finding:** written in Hindi, only 1 of 12 test emergencies was caught by the hackathon rules.
-- **Improvement:** a revision of the rules raised that to 10 of 12.
+- **System:** a FastAPI backend and React frontend that take a patient's description in three languages and return advice, an urgency level and a specialist suggestion.
+- **Failure found:** the hackathon rules caught 10 of 12 test emergencies written in English, but only 1 of the same 12 in Hindi and 2 in Marathi.
+- **Revision:** the current rules catch 12, 10 and 7 of those 12. Marathi remains the weakest language, and detailed English descriptions are still missed more often than they are caught.
 
-## The problem
-
-When someone feels unwell, it is hard to judge how urgent it is and whom to see. It is easier to explain symptoms in your own voice and language. HealStation AI takes that description and suggests what to do next.
-
-## How it works
+## How It Works
 
 ```mermaid
 flowchart TD
@@ -44,28 +38,28 @@ flowchart TD
     S ~~~ T
 ```
 
-The system has two paths. The AI consultation reads what the patient says or uploads and replies in text and speech. The emergency check is a separate set of rules that rates urgency from 1 (critical) to 5 (self-care). At levels 1 and 2 it can send an SMS to a family member.
+The two paths are decoupled. The AI consultation reads what the patient says or uploads and replies in text and speech. The emergency check uses fixed rules only and rates urgency from 1 (critical) to 5 (self-care). At levels 1 and 2 it advises calling 108, the Indian ambulance number, and can text a family member.
 
-## See it working
+## Screenshots
 
 <p align="center"><img src="docs/images/consultation.png" width="760" alt="Consultation screen with voice recording, a symptom text box and a panel for the doctor's analysis"></p>
 
-*The consultation screen.*
+*Consultation screen of the hackathon version: patient input on the left, the model's analysis on the right.*
 
 <p align="center"><img src="docs/images/emergency-result.png" width="420" alt="Emergency check result marked Critical, call 108, with cardiac, stroke and trauma scores"></p>
 
-*Result for "Severe chest pain radiating to left arm, sweating". A matched danger phrase sets Critical, even though the cardiac score alone is Moderate.*
+*Emergency check in the hackathon version for "Severe chest pain radiating to left arm, sweating". A matched danger phrase sets the level to Critical although the cardiac score alone is Moderate (4/10). The current rules also return Critical, with a cardiac score of 7/10.*
 
 <p align="center"><img src="docs/images/sms-alert.png" width="320" alt="SMS emergency alert showing patient status Critical, a location link with coordinates hidden, and a recommended hospital"></p>
 
-*Emergency alert received on a phone during testing, using a sample patient name.*
+*Family alert received on a phone during testing, with a placeholder patient name and the coordinates hidden.*
 
 ## Evaluation
 
-I measured the emergency rules on two versions of the code: the hackathon version and a [revision on a separate branch](https://github.com/aj4344/PiedPiper_HealStation_MedicalTriage/tree/aj4344-claude/affectionate-meitner-loof28). An emergency counts as caught at level 1 or 2.
+Both versions of the emergency rules are scored on the same 74 inputs: 12 emergencies written in each of English, Hindi and Marathi, 25 more detailed English emergencies, and 13 ordinary non-emergencies. An emergency counts as caught at level 1 or 2; an ordinary case counts as wrongly flagged at the same levels.
 
-| Test | Hackathon version | Revised rules (branch) |
-|---|---|---|
+| Test | Hackathon baseline (Dec 2025) | Revised rules (current) |
+|---|---:|---:|
 | Same 12 emergencies in English, caught | 10 | 12 |
 | Same 12 emergencies in Hindi, caught | 1 | 10 |
 | Same 12 emergencies in Marathi, caught | 2 | 7 |
@@ -74,95 +68,74 @@ I measured the emergency rules on two versions of the code: the hackathon versio
 
 <p align="center"><img src="docs/images/language-gap.png" width="600" alt="Bar chart of emergencies caught out of 12. English rose from 10 to 12, Hindi from 1 to 10, Marathi from 2 to 7"></p>
 
-**Speech recognition**, as reported in my 2026 paper, on 30 spoken sentences per language:
+*Emergencies caught out of 12, by language, before and after the revision.*
 
-| Language | English | Hindi | Marathi |
-|---|---|---|---|
-| Character error rate (lower is better) | 3.1% | 5.8% | 9.4% |
+**Why the baseline failed.** It searched for exact English-centred phrases as substrings. Hindi and Marathi word order and inflection rarely matched the few listed phrases, and longer English descriptions named signs that were not on any list. Substring matching also ignored negation, so "no chest pain" was flagged. The revision matches whole words, allows short gaps inside a phrase, handles negated and past mentions, and extends the Hindi and Marathi lists.
 
-**What I learned.** Speech recognition and the emergency rules are separate parts of the system, and both do worst outside English. Fixed keyword lists do not cover how people really describe symptoms. The revision narrows the gap, and Marathi is the next target.
+**How to read this:** the 74 cases are synthetic and have not been independently reviewed by clinicians. They are not a held-out benchmark for the revised rules, because the rules were iterated with these failure modes known. The table shows where the rules fail, not how they would perform on real patients.
 
-**How to read this.** The test set is small, written with AI help and not reviewed by doctors. It is not a held-out test, because the revised rules may have been written with similar phrases in mind.
-
-**Reproduce the table** from a git clone. No API key is needed.
+Reproduce the table offline from a clone. It needs only `pydantic` and no API key.
 
 ```bash
 pip install -r evaluation/requirements.txt
 python evaluation/run_eval.py
 ```
 
-The [test cases](evaluation/cases.py), the [script](evaluation/run_eval.py) and the [per-case results](evaluation/results.json) are all in this repository.
+The [test cases](evaluation/cases.py), [script](evaluation/run_eval.py), [baseline rules](evaluation/baseline_dec2025) and [per-case results](evaluation/results.json) are all in this repository.
 
-## Design decisions
+## Design Decisions
 
-- **Emergency rules run apart from the AI.** *Why:* the check still answers when the AI service is down. *Trade-off:* the two paths do not yet check each other. ([emergency_classifier.py](emergency_triage/emergency_classifier.py))
-- **The more urgent of two rule results wins.** *Why:* a low score cannot cancel a known danger phrase. *Trade-off:* it leans towards over-flagging, and it knows only the phrases listed. ([constants.py](emergency_triage/constants.py))
-- **The patient picks a language before speaking.** *Why:* Whisper gets the language and a medical prompt written in it. *Trade-off:* the choice must be made up front. ([voice_of_the_patient.py](voice_of_the_patient.py))
+- **The emergency rules run apart from the language model.** *Reason:* the check still answers when the AI service is down, and the same input always gives the same result. *Cost:* the two paths do not check each other. ([emergency_classifier.py](emergency_triage/emergency_classifier.py))
+- **The more urgent of the keyword and score results wins.** *Reason:* a low score cannot cancel a known danger phrase. *Cost:* the system leans towards over-triage, and it knows only the phrases listed. ([constants.py](emergency_triage/constants.py))
+- **The patient picks a language before speaking.** *Reason:* Whisper receives the language and a medical prompt written in it. *Cost:* the choice must be made up front. ([voice_of_the_patient.py](voice_of_the_patient.py))
 
-## Early feedback from doctors
+## Research Follow-Ups
 
-| Doctor | Score |
-|---|---|
-| Dr. Santosh | 10/10 |
-| Dr. Nikita | 8/10 |
-| Dr. Ameya | 8.5/10 |
+This prototype exposed two limits. Deterministic keyword rules collapse when the language or phrasing changes. Prompting a language model gives no mathematical guarantee against under-triage, and no principled way to decide when to ask a follow-up question. The repositories below take up those questions.
 
-Informal feedback on sample outputs, shared by message. It is not a clinical evaluation.
+- [`ConformalTriage`](https://github.com/aj4344/ConformalTriage): how often is a high-acuity patient missed, and can that rate be bounded? Distribution-free, finite-sample conformal prediction, Mondrian class-conditional calibration and conformal risk control, tested on real emergency-department records (KTAS).
+- [`BayesTriage-PGM`](https://github.com/aj4344/BayesTriage-PGM): which question should be asked next? Information-theoretic active questioning tested on 8,160 real emergency visits (NHAMCS), with exact variable elimination and variational inference compared on a controlled clinical network.
+- [`gemma-guardians-HealstationAI`](https://github.com/aj4344/gemma-guardians-HealstationAI): can triage support run without a connection? An offline edge-deployment iteration exploring local models for low-connectivity clinics.
 
-## Run it locally
+## Run Locally
 
-You need Python 3.11, Node.js 20.19+ or 22.12+, and a Groq API key. On Debian or Ubuntu, first install `portaudio19-dev`.
+Requirements: Python 3.11, Node.js 20.19+ or 22.12+, and a Groq API key. On Debian or Ubuntu, install `portaudio19-dev` first.
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env        # add GROQ_API_KEY, and LOCATIONIQ_API_KEY for doctor search
-python api.py
-cd frontend && npm install && npm run dev        # in a second terminal
+python api.py               # backend on http://127.0.0.1:8001
 ```
 
-To use current models, set `AI_TEXT_MODEL` and `AI_VISION_MODEL` in `.env`. Open http://localhost:5173.
+The API accepts browser requests from the local frontend only. To deploy it elsewhere, list the frontend origins in `CORS_ORIGINS`.
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev                 # frontend on http://localhost:5173
+```
+
+Set `AI_TEXT_MODEL` and `AI_VISION_MODEL` in `.env` to model IDs that Groq currently serves. The emergency check works without them; `python test_emergency_triage.py` exercises it from the command line.
 
 | Part | Used |
 |---|---|
-| Backend | Python, FastAPI (19 routes) |
+| Backend | Python, FastAPI |
 | Frontend | React 19, Vite 7 |
-| Images | Llama 4 Scout 17B on Groq |
-| Text | Llama 3.3 70B on Groq |
+| Text and image models | Llama 3.3 70B and Llama 4 Scout 17B on Groq (defaults, since retired) |
 | Speech to text | Whisper large-v3 on Groq |
 | Text to speech | Edge-TTS, with gTTS as fallback and for Marathi |
-| Hospital search | OpenStreetMap, LocationIQ, Haversine distance |
+| Hospital and doctor search | OpenStreetMap, LocationIQ |
 | Family alert | Fast2SMS |
 
-## Scope
+## Scope and Limitations
 
-This is the hackathon prototype from December 2025, for learning and research, not for medical use. Groq has since retired both Llama models, so live AI replies need a model update. Ambulance, doctor-profile and insurance details are demonstration data. Text, files and audio go to cloud services, so do not enter real patient data.
+- This is a research and learning prototype. It is not a medical device and is not for clinical use.
+- Groq has retired the original Llama models, so live AI replies require current model IDs in `.env`.
+- Ambulance, doctor-profile and insurance modules use demonstration data.
+- Text, audio and uploaded files are processed by cloud APIs. Do not enter real patient data.
 
-## Open questions
+## Authorship and Licence
 
-- How can a triage system know when it is unsure, and pass the case to a person?
-- How should safety be measured fairly across languages with little medical data?
-- How much safety is lost when a large cloud model is replaced by a small offline one?
-
-## Paper and citation
-
-A. Joshi and P. D. Adkar, "HealStation AI", IRE Journals, vol. 9, issue 11, May 2026. https://doi.org/10.64388/IREV9I11-1718336
-
-```bibtex
-@article{joshi2026healstation,
-  author  = {Joshi, A. and Adkar, P. D.},
-  title   = {HealStation AI},
-  journal = {IRE Journals},
-  volume  = {9},
-  number  = {11},
-  year    = {2026},
-  month   = may,
-  doi     = {10.64388/IREV9I11-1718336}
-}
-```
-
-## Related project, team and licence
-
-- A separate [offline version](https://github.com/aj4344/gemma-guardians-HealstationAI) explores the same idea with a local Gemma model.
-- Solo project, entered in the hackathon as team Pied Piper.
-- Parts of this project were built with AI coding tools.
-- [MIT licence](LICENSE).
+Solo project by Abhijeet Joshi, entered in the hackathon as team Pied Piper. Released under the [MIT licence](LICENSE).

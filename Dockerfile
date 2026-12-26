@@ -18,7 +18,7 @@ COPY . .
 RUN mkdir -p audio_outputs
 
 # Expose port
-EXPOSE 8000
+EXPOSE 8001
 
 # Start the FastAPI server
-CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8001"]

@@ -1,10 +1,10 @@
-// 🌐 MedMind AI Translations
+// HealStation AI translations
 // Multilingual support for medical consultation interface
 
 export const TRANSLATIONS = {
   en: {
     language_name: "English",
-    header: "🩺 MedMind AI: Virtual Doctor",
+    header: "HealStation AI: Virtual Doctor",
     subheader: "AI-Powered Medical Consultation",
     patient_panel: "👤 Patient Input",
     patient_desc: "Describe your symptoms and upload medical files.",
@@ -50,7 +50,7 @@ export const TRANSLATIONS = {
   },
   hi: {
     language_name: "हिंदी",
-    header: "🩺 मेडमाइंड एआई: वर्चुअल डॉक्टर",
+    header: "हीलस्टेशन एआई: वर्चुअल डॉक्टर",
     subheader: "एआई-संचालित मेडिकल परामर्श",
     patient_panel: "👤 रोगी का इनपुट",
     patient_desc: "अपने लक्षणों का वर्णन करें और मेडिकल फाइलें अपलोड करें।",
@@ -95,7 +95,7 @@ export const TRANSLATIONS = {
   },
   mr: {
     language_name: "मराठी",
-    header: "🩺 मेडमाइंड एआय: व्हर्च्युअल डॉक्टर",
+    header: "हीलस्टेशन एआय: व्हर्च्युअल डॉक्टर",
     subheader: "एआय-चालित वैद्यकीय सल्लामसलत",
     patient_panel: "👤 रुग्णाचा इनपुट",
     patient_desc: "आपली लक्षणे वर्णन करा आणि मेडिकल फाइल्स अपलोड करा।",
