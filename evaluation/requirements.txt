@@ -1,5 +1,1 @@
-# Only what the emergency_triage package imports. No API keys are needed.
 pydantic>=2
-aiohttp
-requests
-python-dotenv

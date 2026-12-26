@@ -33,74 +33,78 @@ class EmergencyClassifier:
         request: EmergencyTriageRequest
     ) -> TriageResponse:
         """
-        Perform complete emergency classification.
-        
-        This uses a dual-layer approach:
-        1. Keyword-based detection (fast, reliable failsafe)
-        2. Scoring algorithms (nuanced assessment)
-        
-        The more severe result is used (conservative approach).
-        
-        Args:
-            request: EmergencyTriageRequest with symptoms and optional data
-            
-        Returns:
-            Complete TriageResponse with level, scores, and recommendations
+        Run the deterministic red-flag screen.
+
+        1. Keyword check (whole words, negation aware, en/hi/mr/Hinglish)
+        2. Cardiac / stroke / trauma screens and vital signs
+        3. Age and context rules
+
+        The most urgent result wins: over-triage costs a phone call,
+        under-triage can cost a life.
         """
         symptoms = request.symptoms
-        
-        # Layer 1: Quick keyword check (failsafe)
-        keyword_level, matched_keywords = self.triage_service.quick_keyword_check(symptoms)
-        
-        # Layer 2: Detailed scoring
-        scores = self.triage_service.calculate_all_scores(
+        service = self.triage_service
+
+        keyword_level, matched_keywords, rule_labels = service.keyword_assessment(symptoms)
+
+        scores = service.calculate_all_scores(
             symptoms=symptoms,
             age=request.age,
             vital_signs=request.vital_signs,
             medical_history=request.medical_history
         )
-        
-        # Determine triage level from scores
         score_level = self._score_to_level(scores)
-        
-        # Use the more severe (lower number) of keyword vs score assessment
-        # This is conservative - better to over-triage than under-triage
+
         final_level = min(keyword_level, score_level)
-        
-        # Determine emergency type
+        context_notes: List[str] = []
+
+        # Poisoning, overdose and suicide attempts are always critical; suicidal
+        # thoughts are at least an emergency.
+        if service.mentions_poisoning(symptoms):
+            final_level = min(final_level, 1)
+        if service.mentions_suicide(symptoms):
+            final_level = min(final_level, 2)
+
+        # Infants and the very old can deteriorate quickly.
+        age = request.age
+        fever = service.mentions_fever(symptoms)
+        if age is not None and age < 1 and fever:
+            if final_level > 3:
+                context_notes.append("Fever in a baby under 1 year needs a doctor today")
+            final_level = min(final_level, 3)
+        if final_level == 5 and age is not None and (age < 1 or age >= 75):
+            final_level = 4
+
         emergency_type = self._determine_emergency_type(scores, symptoms)
-        
-        # Detect conditions
-        detected_conditions = self._detect_conditions(scores, matched_keywords)
-        
-        # Get triage level config
+        if final_level <= 2 and emergency_type is None:
+            emergency_type = "general"
+        elif final_level >= 4 and emergency_type in ("pediatric", "obstetric", "general"):
+            emergency_type = None
+
+        detected_conditions = self._detect_conditions(
+            scores, matched_keywords + context_notes, request
+        )
+
         level_config = TRIAGE_LEVELS[final_level]
-        
-        # Determine if 108 should be called
         call_108 = final_level <= 2 or level_config["call_108"]
-        
-        # Determine time sensitivity
         time_sensitivity = self._determine_time_sensitivity(final_level)
-        
-        # Generate actions
+
         primary_action = self._generate_primary_action(
             final_level, emergency_type, call_108, request.language
         )
         secondary_actions = self._generate_secondary_actions(
             final_level, emergency_type, request.language
         )
-        
-        # Generate specialist recommendation
+        if service.mentions_suicide(symptoms) and emergency_type != "psychiatric":
+            secondary_actions += [
+                act for act in self._generate_secondary_actions(final_level, "psychiatric", request.language)
+                if act.action_type == "mental_health"
+            ]
         specialist = self._get_specialist_recommendation(emergency_type)
-        
-        # Generate preliminary assessment text
         assessment = self._generate_assessment(
             scores, detected_conditions, final_level, request.language
         )
-        
-        # Calculate confidence
-        confidence = self._calculate_confidence(scores, request)
-        
+
         return TriageResponse(
             triage_level=final_level,
             triage_level_name=TriageLevel(level_config["name"]),
@@ -112,119 +116,119 @@ class EmergencyClassifier:
             time_sensitivity=time_sensitivity,
             primary_action=primary_action,
             secondary_actions=secondary_actions,
-            hospitals=[],  # Will be filled by hospital routing service
+            hospitals=[],  # filled in by the hospital routing service
             nearest_capable_hospital=None,
             specialist_recommendation=specialist,
             preliminary_assessment=assessment,
             assessed_at=datetime.now(),
-            confidence=confidence
         )
-    
+
     def _score_to_level(self, scores: EmergencyScores) -> int:
-        """Convert overall score to triage level"""
-        overall = scores.overall_score
-        
-        # Check for specific critical conditions first
+        """Map the screens and vital signs to a triage level."""
+        level = 5
+
         if scores.befast_score and scores.befast_score.is_stroke_likely:
-            return 1  # Stroke is always critical
-        
-        if scores.heart_score and scores.heart_score.risk_level == "HIGH":
-            return 1  # High cardiac risk is critical
-        
-        if scores.trauma_score and scores.trauma_score.risk_level == "CRITICAL":
-            return 1
-        
-        if scores.vitals_concern_level == "critical":
-            return 1
-        
-        # Score-based classification
+            level = 1
+        if scores.heart_score:
+            if scores.heart_score.risk_level == "HIGH":
+                level = min(level, 1)
+            elif scores.heart_score.risk_level == "MODERATE":
+                level = min(level, 2)
+            elif scores.heart_score.history_score > 0:
+                level = min(level, 2)  # any chest symptom: call 108 / go to the ED
+        if scores.trauma_score:
+            if scores.trauma_score.risk_level == "CRITICAL":
+                level = min(level, 1)
+            elif scores.trauma_score.risk_level == "HIGH":
+                level = min(level, 2)
+        if scores.befast_score and scores.befast_score.risk_level == "HIGH":
+            level = min(level, 2)
+        if scores.is_respiratory_concern:
+            level = min(level, 2)
+
+        vitals_level = {"critical": 1, "high": 2, "concerning": 3}.get(scores.vitals_concern_level or "")
+        if vitals_level:
+            level = min(level, vitals_level)
+
+        overall = scores.overall_score
         if overall >= 8:
-            return 1  # Critical
+            level = min(level, 1)
         elif overall >= 6:
-            return 2  # Emergency
+            level = min(level, 2)
         elif overall >= 4:
-            return 3  # Urgent
+            level = min(level, 3)
         elif overall >= 2:
-            return 4  # Standard
-        else:
-            return 5  # Self-care
-    
+            level = min(level, 4)
+        return level
+
     def _determine_emergency_type(
         self,
         scores: EmergencyScores,
         symptoms: str
     ) -> Optional[str]:
-        """Determine the primary emergency type"""
-        symptoms_lower = symptoms.lower()
-        
-        # Check stroke first (time-critical)
-        if scores.is_stroke_concern:
-            return "stroke"
-        
-        # Check cardiac
-        if scores.is_cardiac_concern:
+        """Pick the main emergency type (used to choose a capable hospital)."""
+        service = self.triage_service
+        heart = scores.heart_score
+        befast = scores.befast_score
+        chest = heart is not None and heart.history_score > 0
+
+        if scores.is_stroke_concern and befast is not None:
+            # Chest pain with arm numbness is cardiac, not stroke, unless face or speech is affected too.
+            stroke_specific = befast.face_drooping or befast.speech_difficulty or "stroke_mentioned" in befast.symptoms_detected
+            if stroke_specific or not (chest and scores.is_cardiac_concern):
+                return "stroke"
+        if scores.is_cardiac_concern or chest:
             return "cardiac"
-        
-        # Check trauma
+        if service.mentions_poisoning(symptoms):
+            return "poisoning"
         if scores.is_trauma_concern:
             return "trauma"
-        
-        # Check respiratory
         if scores.is_respiratory_concern:
             return "respiratory"
-        
-        # Check for other emergencies based on keywords
-        if any(kw in symptoms_lower for kw in ["pregnant", "pregnancy", "labor", "baby coming"]):
-            return "obstetric"
-        
-        if any(kw in symptoms_lower for kw in ["child", "infant", "baby", "pediatric"]):
-            return "pediatric"
-        
-        if any(kw in symptoms_lower for kw in ["suicidal", "self harm", "suicide", "kill myself"]):
+        if service.mentions_suicide(symptoms):
             return "psychiatric"
-        
-        # General emergency
+        if service.mentions_pregnancy(symptoms):
+            return "obstetric"
+        if service.mentions_child(symptoms):
+            return "pediatric"
         if scores.overall_score >= 5:
             return "general"
-        
         return None
-    
+
     def _detect_conditions(
         self,
         scores: EmergencyScores,
-        matched_keywords: List[str]
+        matched_keywords: List[str],
+        request: Optional[EmergencyTriageRequest] = None
     ) -> List[str]:
-        """Compile list of detected conditions"""
+        """Warning signs found, in plain words."""
         conditions = []
-        
-        if scores.is_cardiac_concern:
-            conditions.append("Potential cardiac event")
-        
+
         if scores.is_stroke_concern:
-            conditions.append("Possible stroke (BE-FAST positive)")
-        
+            conditions.append("Possible stroke (BE-FAST warning signs)")
+        if scores.is_cardiac_concern:
+            conditions.append("Possible heart problem (chest warning signs)")
         if scores.is_trauma_concern:
-            conditions.append("Significant trauma")
-        
+            conditions.append("Significant injury")
         if scores.is_respiratory_concern:
-            conditions.append("Respiratory distress")
-        
-        if scores.vitals_concern_level == "critical":
-            conditions.append("Critical vital signs")
-        elif scores.vitals_concern_level == "concerning":
-            conditions.append("Abnormal vital signs")
-        
-        # Add specific symptoms detected
-        if scores.heart_score and scores.heart_score.symptoms_detected:
-            for s in scores.heart_score.symptoms_detected[:3]:
-                conditions.append(f"Cardiac indicator: {s}")
-        
-        if scores.befast_score and scores.befast_score.symptoms_detected:
-            for s in scores.befast_score.symptoms_detected[:3]:
-                conditions.append(f"Stroke indicator: {s}")
-        
-        return conditions[:10]  # Limit to top 10
-    
+            conditions.append("Breathing difficulty")
+
+        if scores.vitals_concern_level in ("critical", "high", "concerning"):
+            conditions.extend(f"Vital sign: {f}" for f in scores.vitals_findings[:3])
+        if request is not None and request.vital_signs and request.vital_signs.ignored_values:
+            conditions.append(
+                "Ignored implausible vital sign values: " + ", ".join(request.vital_signs.ignored_values[:3])
+            )
+
+        for keyword in matched_keywords[:5]:
+            entry = f"Warning sign: {keyword}"
+            if keyword[:1].isupper():
+                entry = keyword  # rule labels are already sentences
+            if entry not in conditions:
+                conditions.append(entry)
+
+        return conditions[:10]
+
     def _determine_time_sensitivity(self, level: int) -> str:
         """Determine time sensitivity based on triage level"""
         if level == 1:
@@ -319,7 +323,9 @@ class EmergencyClassifier:
         if emergency_type == "psychiatric":
             actions.append(EmergencyAction(
                 action_type="mental_health",
-                action_text="🧠 Mental Health Helpline",
+                action_text="🧠 Tele-MANAS mental health helpline (24x7, free): 14416",
+                action_text_hindi="🧠 टेली-मानस मानसिक स्वास्थ्य हेल्पलाइन (24x7, निःशुल्क): 14416",
+                action_text_marathi="🧠 टेली-मानस मानसिक आरोग्य हेल्पलाइन (24x7, मोफत): 14416",
                 urgency="supportive",
                 icon="💚",
                 call_number=EMERGENCY_NUMBERS["mental_health"]
@@ -359,53 +365,26 @@ class EmergencyClassifier:
                 parts.append(f"• {c}")
             parts.append("")
         
-        # Risk scores summary
-        parts.append("**Risk Assessment:**")
-        parts.append(f"• Overall Risk Score: {scores.overall_score}/10 ({scores.overall_risk_level})")
-        
+        # Screen summary (keyword screens, not validated clinical scores)
+        parts.append("**Red-flag screen (not a diagnosis):**")
         if scores.heart_score and scores.is_cardiac_concern:
-            parts.append(f"• Cardiac Risk: {scores.heart_score.risk_level} (Score: {scores.heart_score.score}/{scores.heart_score.max_score})")
-        
+            parts.append(f"• Heart warning signs: {scores.heart_score.risk_level}")
         if scores.befast_score and scores.is_stroke_concern:
-            parts.append(f"• Stroke Risk: {scores.befast_score.risk_level} (BE-FAST Score: {scores.befast_score.score}/{scores.befast_score.max_score})")
-        
+            parts.append(f"• Stroke warning signs (BE-FAST): {scores.befast_score.risk_level}")
         if scores.trauma_score and scores.is_trauma_concern:
-            parts.append(f"• Trauma Severity: {scores.trauma_score.risk_level} (Score: {scores.trauma_score.score}/{scores.trauma_score.max_score})")
-        
+            parts.append(f"• Injury warning signs: {scores.trauma_score.risk_level}")
+        if scores.vitals_concern_level and scores.vitals_concern_level != "normal":
+            parts.append(f"• Vital signs: {scores.vitals_concern_level}")
+        if len(parts) and parts[-1] == "**Red-flag screen (not a diagnosis):**":
+            parts.append("• No specific warning signs matched. This screen can miss things: trust how the patient looks.")
+
         parts.append("")
-        
+
         # Recommendation
         parts.append("**Recommended Action:**")
         parts.append(level_config["action"])
         
         return "\n".join(parts)
-    
-    def _calculate_confidence(
-        self,
-        scores: EmergencyScores,
-        request: EmergencyTriageRequest
-    ) -> float:
-        """Calculate overall confidence in the assessment"""
-        base_confidence = 0.6
-        
-        # More data = higher confidence
-        if request.age:
-            base_confidence += 0.05
-        
-        if request.vital_signs:
-            base_confidence += 0.1
-        
-        if request.medical_history:
-            base_confidence += 0.05
-        
-        if request.symptom_duration:
-            base_confidence += 0.05
-        
-        # Clearer detection = higher confidence
-        if scores.overall_score >= 8 or scores.overall_score <= 2:
-            base_confidence += 0.1  # Clear cases
-        
-        return min(base_confidence, 0.95)
     
     def quick_classify(self, symptoms: str) -> Dict[str, Any]:
         """
@@ -416,13 +395,17 @@ class EmergencyClassifier:
             Dict with level, call_108, and basic message
         """
         level, keywords = self.triage_service.quick_keyword_check(symptoms)
+        if self.triage_service.mentions_poisoning(symptoms):
+            level = min(level, 1)
+        if self.triage_service.mentions_suicide(symptoms):
+            level = min(level, 2)
         level_config = TRIAGE_LEVELS[level]
         
         return {
             "triage_level": level,
             "triage_level_name": level_config["name"],
             "triage_color": level_config["color"],
-            "call_108": level_config["call_108"],
+            "call_108": level <= 2 or level_config["call_108"],
             "action": level_config["action"],
             "matched_keywords": keywords[:5],
             "icon": level_config["icon"]

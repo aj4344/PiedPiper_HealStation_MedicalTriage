@@ -4,7 +4,7 @@ Emergency Triage Models
 Pydantic models for emergency triage requests, responses, and scoring.
 """
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Optional, List, Dict, Any
 from enum import Enum
 from datetime import datetime
@@ -19,19 +19,70 @@ class TriageLevel(str, Enum):
     SELF_CARE = "self_care"    # Level 5 - Home care appropriate
 
 
+# Values outside these ranges cannot come from a living patient (or are typos).
+# They are ignored and reported back, instead of failing the whole triage
+# request with a 422 the way strict bounds did (SpO2 45% or a heart rate of
+# 25 are real emergencies and must be accepted).
+_VITAL_PLAUSIBLE_RANGES = {
+    "blood_pressure_systolic": (20, 300),
+    "blood_pressure_diastolic": (10, 200),
+    "heart_rate": (10, 300),
+    "temperature_celsius": (25, 45),
+    "oxygen_saturation": (30, 100),
+    "respiratory_rate": (1, 80),
+}
+
+
 class VitalSigns(BaseModel):
-    """Patient vital signs for enhanced scoring"""
-    blood_pressure_systolic: Optional[int] = Field(None, ge=50, le=250, description="Systolic BP in mmHg")
-    blood_pressure_diastolic: Optional[int] = Field(None, ge=30, le=150, description="Diastolic BP in mmHg")
-    heart_rate: Optional[int] = Field(None, ge=30, le=250, description="Heart rate in BPM")
-    temperature_celsius: Optional[float] = Field(None, ge=34, le=43, description="Body temperature in °C")
-    oxygen_saturation: Optional[int] = Field(None, ge=50, le=100, description="SpO2 percentage")
-    respiratory_rate: Optional[int] = Field(None, ge=5, le=60, description="Breaths per minute")
+    """Patient vital signs (adult thresholds are applied in triage_service)"""
+    blood_pressure_systolic: Optional[float] = Field(None, description="Systolic BP in mmHg")
+    blood_pressure_diastolic: Optional[float] = Field(None, description="Diastolic BP in mmHg")
+    heart_rate: Optional[float] = Field(None, description="Heart rate in beats per minute")
+    temperature_celsius: Optional[float] = Field(
+        None, description="Body temperature in °C (values from 90 to 113 are read as °F and converted)"
+    )
+    oxygen_saturation: Optional[float] = Field(None, description="SpO2 percentage")
+    respiratory_rate: Optional[float] = Field(None, description="Breaths per minute")
+    ignored_values: List[str] = Field(
+        default_factory=list, description="Values that were not plausible and were ignored"
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _clean_values(cls, data: Any) -> Any:
+        if not isinstance(data, dict):
+            return data
+        data = dict(data)
+        ignored = list(data.get("ignored_values") or [])
+        for field, (low, high) in _VITAL_PLAUSIBLE_RANGES.items():
+            raw = data.get(field)
+            if raw is None or (isinstance(raw, str) and not raw.strip()):
+                data[field] = None
+                continue
+            try:
+                value = float(raw)
+            except (TypeError, ValueError):
+                ignored.append(f"{field}={raw!r} (not a number)")
+                data[field] = None
+                continue
+            if value != value:  # NaN
+                ignored.append(f"{field}=NaN")
+                data[field] = None
+                continue
+            if field == "temperature_celsius" and 90 <= value <= 113:
+                value = round((value - 32) * 5 / 9, 1)  # entered in Fahrenheit
+            if not low <= value <= high:
+                ignored.append(f"{field}={value:g} (outside {low}-{high})")
+                data[field] = None
+                continue
+            data[field] = value
+        data["ignored_values"] = ignored
+        return data
 
 
 class EmergencyTriageRequest(BaseModel):
     """Request model for emergency triage assessment"""
-    symptoms: str = Field(..., min_length=3, description="Patient's symptoms description")
+    symptoms: str = Field(..., min_length=3, description="Patient's symptoms description (first 5000 characters are used)")
     age: Optional[int] = Field(None, ge=0, le=120, description="Patient age in years")
     gender: Optional[str] = Field(None, description="Patient gender: male/female/other")
     vital_signs: Optional[VitalSigns] = None
@@ -51,6 +102,12 @@ class EmergencyTriageRequest(BaseModel):
     family_phone_number: Optional[str] = Field(None, description="Family member's phone number for emergency SMS (+91...)")
     send_sms_alert: bool = Field(default=True, description="Whether to send SMS alert on critical triage")
 
+    @field_validator("symptoms")
+    @classmethod
+    def _limit_symptoms(cls, value: str) -> str:
+        # Truncate rather than reject: a too-long description must never block triage.
+        return value[:5000]
+
 
 class HeartScore(BaseModel):
     """Modified HEART Score for pre-hospital cardiac assessment"""
@@ -67,7 +124,7 @@ class HeartScore(BaseModel):
     # Additional info
     symptoms_detected: List[str] = Field(default=[])
     recommendation: str
-    confidence: float = Field(default=0.8, ge=0, le=1)
+    confidence: Optional[float] = Field(default=None, description="Not provided: this screen is not calibrated")
 
 
 class BeFastScore(BaseModel):
@@ -88,7 +145,7 @@ class BeFastScore(BaseModel):
     symptoms_detected: List[str] = Field(default=[])
     recommendation: str
     golden_hour_warning: Optional[str] = None
-    confidence: float = Field(default=0.8, ge=0, le=1)
+    confidence: Optional[float] = Field(default=None, description="Not provided: this screen is not calibrated")
 
 
 class TraumaScore(BaseModel):
@@ -105,7 +162,7 @@ class TraumaScore(BaseModel):
     
     symptoms_detected: List[str] = Field(default=[])
     recommendation: str
-    confidence: float = Field(default=0.7, ge=0, le=1)
+    confidence: Optional[float] = Field(default=None, description="Not provided: this screen is not calibrated")
 
 
 class EmergencyScores(BaseModel):
@@ -118,8 +175,9 @@ class EmergencyScores(BaseModel):
     befast_score: Optional[BeFastScore] = None
     trauma_score: Optional[TraumaScore] = None
     
-    # Vital signs assessment
+    # Vital signs assessment: "critical" | "high" | "concerning" | "normal"
     vitals_concern_level: Optional[str] = None
+    vitals_findings: List[str] = Field(default=[])
     
     # Detection flags
     is_cardiac_concern: bool = Field(default=False)
@@ -340,4 +398,7 @@ class TriageResponse(BaseModel):
     
     # Metadata
     assessed_at: datetime = Field(default_factory=datetime.now)
-    confidence: float = Field(default=0.7, ge=0, le=1)
+    confidence: Optional[float] = Field(
+        default=None,
+        description="Not provided: keyword screens have no calibrated confidence"
+    )

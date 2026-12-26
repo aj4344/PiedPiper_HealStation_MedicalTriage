@@ -5,7 +5,6 @@ Comprehensive tests for the emergency triage system.
 Run this to verify all components work correctly.
 """
 
-import asyncio
 import sys
 from datetime import datetime
 
@@ -14,8 +13,7 @@ sys.path.insert(0, '.')
 
 from emergency_triage import (
     EmergencyTriageRequest, VitalSigns,
-    TriageService, EmergencyClassifier, HospitalRoutingService,
-    HospitalSearchRequest
+    TriageService, EmergencyClassifier, HospitalRoutingService
 )
 
 
@@ -146,7 +144,6 @@ def test_emergency_classifier():
     print_result("Time Sensitivity", result.time_sensitivity)
     print_result("Primary Action", result.primary_action.action_text)
     print_result("Specialist", result.specialist_recommendation)
-    print_result("Confidence", f"{result.confidence:.0%}")
     
     assert result.triage_level <= 2, "Cardiac emergency should be level 1 or 2"
     assert result.call_108, "Should recommend calling 108"
@@ -167,52 +164,20 @@ def test_emergency_classifier():
     print("✅ PASSED: Quick classify working")
 
 
-async def test_hospital_routing():
-    """Test hospital search"""
+def test_hospital_static_fallback():
+    """Test the built-in hospital list used when the live map search fails (offline)"""
     print_header("TESTING HOSPITAL ROUTING SERVICE")
     
-    router = HospitalRoutingService()
-    
-    # Test Case 1: Search near Mumbai
-    print("\n🏥 Test Case 1: Hospital Search - Mumbai")
+    print("\n🏥 Test Case 1: Static Fallback - Mumbai")
     print("-" * 40)
     
-    request = HospitalSearchRequest(
-        latitude=19.0760,  # Mumbai
-        longitude=72.8777,
-        radius_km=10,
-        required_capabilities=["emergency_room", "24x7"]
-    )
+    router = HospitalRoutingService()
+    hospitals = router._get_static_hospitals(19.0760, 72.8777, 50)
     
-    try:
-        hospitals = await router.find_emergency_hospitals(request)
-        
-        print_result("Hospitals Found", len(hospitals))
-        
-        if hospitals:
-            for i, h in enumerate(hospitals[:3]):
-                print(f"\n  Hospital #{i+1}:")
-                print_result("Name", h.name, indent=2)
-                print_result("Distance", h.distance_text, indent=2)
-                print_result("Emergency Room", h.has_emergency_room, indent=2)
-                print_result("24/7", h.is_24x7, indent=2)
-                print_result("Source", h.source, indent=2)
-            
-            print("\n✅ PASSED: Hospital search working")
-        else:
-            print("\n⚠️ No hospitals found (API may be rate limited)")
-            print("   This is okay - static fallback will be used in production")
-            
-    except Exception as e:
-        print(f"\n⚠️ Hospital search error: {e}")
-        print("   Using static fallback...")
-        
-        # Test static fallback
-        static_hospitals = router._get_static_hospitals(19.0760, 72.8777, 50)
-        print_result("Static hospitals found", len(static_hospitals))
-        if static_hospitals:
-            print_result("First hospital", static_hospitals[0].name)
-        print("✅ PASSED: Static fallback working")
+    print_result("Static hospitals found", len(hospitals))
+    assert hospitals, "Static fallback should list hospitals near Mumbai"
+    print_result("First hospital", hospitals[0].name)
+    print("✅ PASSED: Static fallback working")
 
 
 def test_vital_signs():
@@ -261,9 +226,7 @@ def run_all_tests():
         test_triage_service()
         test_emergency_classifier()
         test_vital_signs()
-        
-        # Run async tests
-        asyncio.run(test_hospital_routing())
+        test_hospital_static_fallback()
         
         # Summary
         print_header("TEST SUMMARY")

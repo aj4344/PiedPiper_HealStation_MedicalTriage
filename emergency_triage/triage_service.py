@@ -1,50 +1,81 @@
 """
 Triage Service
 ==============
-Medical risk scoring algorithms for emergency triage.
-Implements HEART Score, BE-FAST Score, and Trauma Assessment.
+Deterministic red-flag screening for emergency triage.
+
+Three screens look for warning signs in the patient's own words:
+
+* a cardiac screen (loosely based on the history, age and risk-factor parts
+  of the HEART score; a real HEART score needs an ECG and a troponin test),
+* a stroke screen built on the BE-FAST signs,
+* a trauma screen.
+
+Vital signs, when given, are checked against adult thresholds.
+
+None of this is a diagnosis or a validated clinical score. It is a
+conservative screen meant to send people with warning signs to care quickly.
+Text matching lives in text_matching.py: whole words only, with negated
+("no chest pain") and past ("father died of a stroke") mentions ignored.
 """
 
-import re
-from typing import Dict, List, Optional, Tuple
+from typing import List, Optional, Tuple
+
 from .models import (
     HeartScore, BeFastScore, TraumaScore, EmergencyScores, VitalSigns
 )
 from .constants import (
-    HEART_SCORE_CONFIG, BEFAST_KEYWORDS, TRAUMA_KEYWORDS,
-    VITAL_SIGNS_CRITICAL, VITAL_SIGNS_CONCERNING,
-    CRITICAL_KEYWORDS, EMERGENCY_KEYWORDS, URGENT_KEYWORDS
+    HEART_SCORE_CONFIG, BEFAST_KEYWORDS, TRAUMA_KEYWORDS, RESPIRATORY_KEYWORDS,
+    ALLERGY_TRIGGERS, VITAL_SIGNS_CRITICAL, VITAL_SIGNS_HIGH, VITAL_SIGNS_CONCERNING,
+    CRITICAL_KEYWORDS, EMERGENCY_KEYWORDS, URGENT_KEYWORDS,
+    SELF_CARE_CUES, SELF_CARE_BLOCKERS,
 )
+from .text_matching import (
+    normalize, active_phrases, active_snippets, mentioned_phrases, has_active, find_mentions,
+)
+
+
+FEVER_PHRASES = [
+    "fever", "feverish", "high temperature", "temperature", "बुखार", "bukhar|bukhaar", "ताप", "ज्वर",
+]
+STIFF_NECK_PHRASES = ["stiff neck", "neck ~ stiff", "cannot bend ~ neck", "गर्दन ~ अकड़*|अकड*", "मान ~ ताठ*"]
+ALTERED_MIND_PHRASES = [
+    "confus*", "disoriented", "drowsy", "very sleepy", "hard to wake", "not making sense", "delirious",
+    "बेहोशी", "होश में नहीं",
+]
+AIRWAY_SWELLING_PHRASES = [
+    "throat ~ swelling|swollen|tight|closing", "tongue ~ swelling|swollen", "lips ~ swelling|swollen",
+    "face ~ swelling|swollen", "swollen ~ face|lips|tongue|throat", "cannot swallow",
+]
+CHILD_PHRASES = ["baby", "infant", "newborn", "toddler", "my child", "my son", "my daughter", "बच्चा", "बच्चे", "बाळ"]
+SUICIDE_PHRASES = [
+    "kill myself", "kill himself|herself|themselves", "want to die", "wants to die", "end my life",
+    "end it all", "suicidal", "suicide", "self harm", "harming myself", "cutting myself",
+    "want*|going|thinking|thoughts ~ hurt*|harm* ~ myself", "tried to kill", "tried to end ~ life",
+    "tried to hang", "आत्महत्या", "aatmahatya|atmahatya", "मरना चाहता|चाहती|चाहते", "जान दे*",
+    "marna chahta|chahti|chahte", "jaan de*", "जीव द्यायचा",
+]
+POISONING_PHRASES = [
+    "overdose", "overdosed",
+    r"re:(?:took|swallowed|ate|consumed|taken|drank|had)\s+(?:\S+\s+){0,3}?(?:[1-9]\d+|many|handful|bottle|strip|whole|entire|all)\s+(?:\S+\s+){0,3}?(?:pills|tablets|capsules|medicines?|medications?|goli|golis|गोलियां|गोलियाँ|गोळ्या)",
+    "drank|swallowed|consumed|ate|drunk ~ bleach|acid|phenyl|kerosene|harpic|cleaner|pesticide", "pesticide", "insecticide", "organophosphate", "rat poison", "rat kill*",
+    r"re:(?<!food )poison(?:ed|ing|ous)?(?!\s+(?:ivy|oak))", "जहर", "zeher|zehar|jahar|jeher|zahar",
+    "विष", "विषबाधा", "snake bite", "snakebite", "snake ~ bit|bite|bitten", "bitten by ~ snake",
+    "सांप ~ काट*", "saanp|saap|sanp ~ kaat*|kaata|kata", "साप ~ चाव*",
+]
+PREGNANCY_PHRASES = ["pregnan*", "labor", "labour", "water broke", "waters broke", "गर्भवती", "प्रेग्नेंट", "गरोदर"]
 
 
 class TriageService:
     """
-    Production-grade triage scoring service.
-    Implements validated medical scoring systems adapted for pre-hospital assessment.
-    
-    IMPORTANT: This is for guidance only and does not replace medical judgment.
+    Deterministic red-flag screen for emergency triage.
+
+    IMPORTANT: guidance only. It does not replace a clinician's judgment.
+    When unsure it errs towards the more urgent level.
     """
-    
-    def __init__(self):
-        # Pre-compile regex patterns for efficiency
-        self._compile_patterns()
-    
-    def _compile_patterns(self):
-        """Pre-compile regex patterns for keyword matching"""
-        # Create case-insensitive patterns
-        self.critical_pattern = re.compile(
-            '|'.join(re.escape(kw) for kw in CRITICAL_KEYWORDS),
-            re.IGNORECASE
-        )
-        self.emergency_pattern = re.compile(
-            '|'.join(re.escape(kw) for kw in EMERGENCY_KEYWORDS),
-            re.IGNORECASE
-        )
-        self.urgent_pattern = re.compile(
-            '|'.join(re.escape(kw) for kw in URGENT_KEYWORDS),
-            re.IGNORECASE
-        )
-    
+
+    # ------------------------------------------------------------------ #
+    # Combined screen
+    # ------------------------------------------------------------------ #
     def calculate_all_scores(
         self,
         symptoms: str,
@@ -52,51 +83,36 @@ class TriageService:
         vital_signs: Optional[VitalSigns] = None,
         medical_history: Optional[List[str]] = None
     ) -> EmergencyScores:
-        """
-        Calculate all emergency scores for given symptoms.
-        
-        Args:
-            symptoms: Patient's symptom description
-            age: Patient age in years
-            vital_signs: Optional vital signs
-            medical_history: Optional list of pre-existing conditions
-            
-        Returns:
-            EmergencyScores with all individual and combined scores
-        """
-        symptoms_lower = symptoms.lower()
-        
-        # Calculate individual scores
-        heart_score = self.calculate_heart_score(
-            symptoms_lower, age, medical_history
-        )
-        befast_score = self.calculate_befast_score(symptoms_lower)
-        trauma_score = self.calculate_trauma_score(symptoms_lower)
-        
-        # Assess vital signs if provided
+        """Run every screen on the symptom text and vital signs."""
+        text = normalize(symptoms)
+
+        heart_score = self.calculate_heart_score(text, age, medical_history)
+        befast_score = self.calculate_befast_score(text)
+        trauma_score = self.calculate_trauma_score(text)
+
         vitals_concern = None
+        vitals_findings: List[str] = []
         if vital_signs:
-            vitals_concern = self._assess_vital_signs(vital_signs)
-        
-        # Determine overall score (take the highest concern)
-        scores = [heart_score.score, befast_score.score, trauma_score.score]
-        max_score = max(scores)
-        
-        # Normalize to 0-10 scale
+            vitals_concern, vitals_findings = self.assess_vital_signs(vital_signs, age)
+
         normalized_scores = [
             (heart_score.score / heart_score.max_score) * 10,
             (befast_score.score / befast_score.max_score) * 10,
-            (trauma_score.score / trauma_score.max_score) * 10
+            (trauma_score.score / trauma_score.max_score) * 10,
         ]
         overall_score = int(max(normalized_scores))
-        
-        # Boost score if vitals are concerning
+
+        if befast_score.is_stroke_likely or heart_score.risk_level == "HIGH" \
+                or trauma_score.risk_level == "CRITICAL":
+            overall_score = max(overall_score, 8)
+
         if vitals_concern == "critical":
             overall_score = max(overall_score, 9)
+        elif vitals_concern == "high":
+            overall_score = max(overall_score, 7)
         elif vitals_concern == "concerning":
-            overall_score = max(overall_score, 6)
-        
-        # Determine overall risk level
+            overall_score = max(overall_score, 5)
+
         if overall_score >= 8:
             overall_risk = "CRITICAL"
         elif overall_score >= 6:
@@ -107,20 +123,24 @@ class TriageService:
             overall_risk = "LOW"
         else:
             overall_risk = "MINIMAL"
-        
+
         return EmergencyScores(
-            overall_score=overall_score,
+            overall_score=min(overall_score, 10),
             overall_risk_level=overall_risk,
             heart_score=heart_score,
             befast_score=befast_score,
             trauma_score=trauma_score,
             vitals_concern_level=vitals_concern,
-            is_cardiac_concern=heart_score.score >= 4,
+            vitals_findings=vitals_findings,
+            is_cardiac_concern=heart_score.risk_level in ("MODERATE", "HIGH"),
             is_stroke_concern=befast_score.is_stroke_likely,
-            is_trauma_concern=trauma_score.score >= 5,
-            is_respiratory_concern=self._check_respiratory_concern(symptoms_lower)
+            is_trauma_concern=trauma_score.score >= 5 or trauma_score.mechanism_severe or trauma_score.bleeding_severe,
+            is_respiratory_concern=self._check_respiratory_concern(text),
         )
-    
+
+    # ------------------------------------------------------------------ #
+    # Cardiac red-flag screen
+    # ------------------------------------------------------------------ #
     def calculate_heart_score(
         self,
         symptoms: str,
@@ -128,123 +148,83 @@ class TriageService:
         medical_history: Optional[List[str]] = None
     ) -> HeartScore:
         """
-        Calculate modified HEART Score for pre-hospital cardiac assessment.
-        
-        Original HEART Score components:
-        - H: History (symptom characteristics)
-        - E: ECG (not available pre-hospital, use symptom description)
-        - A: Age
-        - R: Risk factors
-        - T: Troponin (not available, use symptom severity proxy)
-        
-        Returns:
-            HeartScore with 0-10 total (adapted from 0-10 clinical scale)
+        Cardiac red-flag screen, 0-10.
+
+        Only counts when a chest symptom is present, or when arm, jaw or
+        breathlessness come together with another classic sign (sweating,
+        nausea). Age, risk factors and severity words then raise the score.
+        Without that gate a 70-year-old with "severe toothache" and high
+        blood pressure used to read as a heart attack.
         """
-        symptoms_lower = symptoms.lower()
-        symptoms_detected = []
-        score = 0
-        
-        # HISTORY SCORE (0-2)
-        history_score = 0
+        text = normalize(symptoms)
         config = HEART_SCORE_CONFIG
-        
-        high_suspicion = config["highly_suspicious_history"]
-        mod_suspicion = config["moderately_suspicious_history"]
-        
-        if any(kw in symptoms_lower for kw in high_suspicion):
-            history_score = 2
-            symptoms_detected.extend([
-                kw for kw in high_suspicion if kw in symptoms_lower
-            ])
-        elif any(kw in symptoms_lower for kw in mod_suspicion):
-            history_score = 1
-            symptoms_detected.extend([
-                kw for kw in mod_suspicion if kw in symptoms_lower
-            ])
-        
-        score += history_score
-        
-        # AGE SCORE (0-2)
-        age_score = 0
-        if age:
-            if age >= config["age_thresholds"]["high_risk"]:
-                age_score = 2
-            elif age >= config["age_thresholds"]["moderate_risk"]:
-                age_score = 1
-        else:
-            # If age unknown, assume moderate risk (conservative)
-            age_score = 1
-        
-        score += age_score
-        
-        # RISK FACTORS SCORE (0-2)
-        risk_score = 0
-        risk_factors = config["risk_factors"]
-        
-        # Check symptoms text for mentioned risk factors
-        mentioned_risks = [rf for rf in risk_factors if rf in symptoms_lower]
-        
-        # Also check medical history if provided
-        if medical_history:
-            for condition in medical_history:
-                if any(rf in condition.lower() for rf in risk_factors):
-                    mentioned_risks.append(condition)
-        
-        if len(mentioned_risks) >= 3:
-            risk_score = 2
-        elif len(mentioned_risks) >= 1:
-            risk_score = 1
-        
-        symptoms_detected.extend(mentioned_risks)
-        score += risk_score
-        
-        # SEVERITY SCORE (0-2) - Proxy for troponin
-        severity_score = 0
-        severity_indicators = config["severity_indicators"]
-        
-        if any(kw in symptoms_lower for kw in severity_indicators):
-            severity_score = 2
-            symptoms_detected.extend([
-                kw for kw in severity_indicators if kw in symptoms_lower
-            ])
-        elif "moderate" in symptoms_lower or "increasing" in symptoms_lower:
-            severity_score = 1
-        
-        score += severity_score
-        
-        # Additional points for classic heart attack presentation
-        classic_presentation = [
-            "sweating", "nausea", "arm pain", "jaw pain",
-            "shortness of breath"
+        detected: List[str] = []
+
+        high = active_snippets(text, config["highly_suspicious_history"], normalized=True)
+        moderate = active_snippets(text, config["moderately_suspicious_history"], normalized=True)
+        history_score = 2 if high else (1 if moderate else 0)
+        detected.extend(high or moderate)
+
+        associated = [
+            name for name, phrases in config["associated_symptoms"].items()
+            if has_active(text, phrases, normalized=True)
         ]
-        classic_count = sum(1 for c in classic_presentation if c in symptoms_lower)
-        if classic_count >= 2:
-            score += 2  # Boost for classic presentation
-            symptoms_detected.append("classic_heart_attack_presentation")
-        
-        # Cap at max score
-        score = min(score, 10)
-        
-        # Determine risk level
+        classic_without_chest = len(associated) >= 2 and bool(
+            {"arm", "jaw", "breathless"} & set(associated)
+        )
+        relevant = history_score > 0 or classic_without_chest
+
+        if not relevant:
+            return HeartScore(
+                score=0, max_score=10, risk_level="LOW",
+                history_score=0, age_score=0, risk_factors_score=0, severity_score=0,
+                symptoms_detected=[],
+                recommendation="No chest or heart warning signs found in the description.",
+            )
+
+        if age is None:
+            age_score = 1  # unknown age: assume middle risk
+        elif age >= config["age_thresholds"]["high_risk"]:
+            age_score = 2
+        elif age >= config["age_thresholds"]["moderate_risk"]:
+            age_score = 1
+        else:
+            age_score = 0
+
+        risk_text = text + " . " + " . ".join(normalize(h) for h in (medical_history or []))
+        risks = mentioned_phrases(risk_text, config["risk_factors"], normalized=True)
+        risk_score = 2 if len(risks) >= 3 else (1 if risks else 0)
+        detected.extend(f"risk factor: {r.replace('*', '')}" for r in risks[:3])
+
+        if has_active(text, config["severity_indicators"], normalized=True):
+            severity_score = 2
+        elif has_active(text, ["moderate", "increasing", "getting worse", "worsening"], normalized=True):
+            severity_score = 1
+        else:
+            severity_score = 0
+
+        if len(associated) >= 2:
+            classic_bonus = 2
+        elif len(associated) == 1 and history_score > 0:
+            classic_bonus = 1
+        else:
+            classic_bonus = 0
+        detected.extend(f"with {a}" for a in associated)
+
+        score = min(history_score + age_score + risk_score + severity_score + classic_bonus, 10)
+        if classic_without_chest:
+            score = max(score, 4)  # arm/jaw pain or breathlessness with sweating: treat as cardiac
+
         if score >= 7:
             risk_level = "HIGH"
-            recommendation = "🚨 EMERGENCY: Call 108 immediately. Possible heart emergency."
+            recommendation = "🚨 Call 108 now. These are warning signs of a heart attack."
         elif score >= 4:
             risk_level = "MODERATE"
-            recommendation = "⚠️ URGENT: Seek emergency care within 1 hour. Cardiac evaluation needed."
+            recommendation = "🚨 Chest symptoms with risk factors: call 108 or go to an emergency department now."
         else:
             risk_level = "LOW"
-            recommendation = "Consider medical evaluation if symptoms persist."
-        
-        # Calculate confidence based on data completeness
-        confidence = 0.6
-        if age:
-            confidence += 0.1
-        if medical_history:
-            confidence += 0.1
-        if len(symptoms_detected) >= 3:
-            confidence += 0.1
-        
+            recommendation = "⚠️ Chest symptoms need a doctor's check today. Call 108 if they get worse."
+
         return HeartScore(
             score=score,
             max_score=10,
@@ -253,105 +233,68 @@ class TriageService:
             age_score=age_score,
             risk_factors_score=risk_score,
             severity_score=severity_score,
-            symptoms_detected=list(set(symptoms_detected)),
+            symptoms_detected=detected,
             recommendation=recommendation,
-            confidence=min(confidence, 0.95)
         )
-    
+
+    # ------------------------------------------------------------------ #
+    # Stroke screen (BE-FAST signs)
+    # ------------------------------------------------------------------ #
     def calculate_befast_score(self, symptoms: str) -> BeFastScore:
         """
-        Calculate BE-FAST Score for stroke assessment.
-        
-        BE-FAST:
-        - B: Balance (sudden loss of balance/coordination)
-        - E: Eyes (sudden vision changes)
-        - F: Face (facial drooping)
-        - A: Arms (arm weakness)
-        - S: Speech (slurred speech)
-        - T: Time (symptom onset - time is critical)
-        
-        Returns:
-            BeFastScore with stroke likelihood assessment
+        Count BE-FAST signs (Balance, Eyes, Face, Arm, Speech, Time).
+        Stroke is flagged when two of face/arm/speech are present, when one of
+        them comes with balance, vision or a sudden onset, or when the patient
+        names a stroke directly.
         """
-        symptoms_lower = symptoms.lower()
-        symptoms_detected = []
-        
-        # Check each BE-FAST component
-        balance_issues = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["balance"]
-        )
-        if balance_issues:
-            symptoms_detected.append("balance_issues")
-        
-        eye_symptoms = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["eyes"]
-        )
-        if eye_symptoms:
-            symptoms_detected.append("eye_symptoms")
-        
-        face_drooping = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["face"]
-        )
-        if face_drooping:
-            symptoms_detected.append("face_drooping")
-        
-        arm_weakness = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["arm"]
-        )
-        if arm_weakness:
-            symptoms_detected.append("arm_weakness")
-        
-        speech_difficulty = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["speech"]
-        )
-        if speech_difficulty:
-            symptoms_detected.append("speech_difficulty")
-        
-        time_critical = any(
-            kw in symptoms_lower for kw in BEFAST_KEYWORDS["time_indicators"]
-        )
-        if time_critical:
-            symptoms_detected.append("sudden_onset")
-        
-        # Calculate score (0-6)
-        score = sum([
-            balance_issues, eye_symptoms, face_drooping,
-            arm_weakness, speech_difficulty, time_critical
-        ])
-        
-        # Stroke is likely if classic FAS symptoms present
-        # (Face, Arm, Speech - the core of FAST)
-        classic_stroke_symptoms = sum([face_drooping, arm_weakness, speech_difficulty])
-        is_stroke_likely = classic_stroke_symptoms >= 2 or (
-            classic_stroke_symptoms >= 1 and (balance_issues or eye_symptoms)
-        )
-        
-        # Also check for specific stroke indicators
-        stroke_words = ["stroke", "tia", "brain attack"]
-        if any(w in symptoms_lower for w in stroke_words):
-            is_stroke_likely = True
+        text = normalize(symptoms)
+        detected: List[str] = []
+
+        def sign(key: str, label: str) -> bool:
+            found = has_active(text, BEFAST_KEYWORDS[key], normalized=True)
+            if found:
+                detected.append(label)
+            return found
+
+        balance_issues = sign("balance", "balance_issues")
+        eye_symptoms = sign("eyes", "eye_symptoms")
+        face_drooping = sign("face", "face_drooping")
+        arm_weakness = sign("arm", "arm_weakness")
+        speech_difficulty = sign("speech", "speech_difficulty")
+        time_critical = sign("time_indicators", "sudden_onset")
+        explicit = has_active(text, BEFAST_KEYWORDS["explicit"], normalized=True)
+        if explicit:
+            detected.append("stroke_mentioned")
+
+        score = sum([balance_issues, eye_symptoms, face_drooping,
+                     arm_weakness, speech_difficulty, time_critical])
+
+        core = sum([face_drooping, arm_weakness, speech_difficulty])
+        is_stroke_likely = core >= 2 or (
+            core >= 1 and (balance_issues or eye_symptoms or time_critical)
+        ) or explicit
+        if explicit:
             score = max(score, 4)
-        
-        # Determine risk level
+
         if is_stroke_likely:
             risk_level = "CRITICAL"
-            recommendation = "🚨 STROKE EMERGENCY: Call 108 immediately! Time is brain tissue!"
-            golden_hour = "Treatment most effective within 4.5 hours of symptom onset. Act NOW!"
+            recommendation = "🚨 Possible stroke: call 108 now. Note the time the symptoms started."
+            golden_hour = "Clot-busting treatment works best within 4.5 hours of the first symptom. Do not wait."
         elif score >= 3:
             risk_level = "HIGH"
-            recommendation = "⚠️ URGENT: High stroke risk indicators. Seek immediate evaluation."
-            golden_hour = "Early evaluation is critical. Do not delay."
+            recommendation = "⚠️ Several stroke warning signs: go to an emergency department now."
+            golden_hour = "Early assessment matters. Do not delay."
         elif score >= 2:
             risk_level = "MODERATE"
-            recommendation = "Neurological symptoms detected. Medical evaluation recommended."
+            recommendation = "Nervous-system symptoms found. See a doctor today; call 108 if face, arm or speech change."
             golden_hour = None
         else:
             risk_level = "LOW"
-            recommendation = "Continue monitoring. Seek care if symptoms worsen."
+            recommendation = "No stroke warning signs found. Call 108 at once if face, arm or speech change."
             golden_hour = None
-        
+
         return BeFastScore(
-            score=score,
+            score=min(score, 6),
             max_score=6,
             risk_level=risk_level,
             is_stroke_likely=is_stroke_likely,
@@ -361,175 +304,217 @@ class TriageService:
             arm_weakness=arm_weakness,
             speech_difficulty=speech_difficulty,
             time_critical=time_critical,
-            symptoms_detected=symptoms_detected,
+            symptoms_detected=detected,
             recommendation=recommendation,
             golden_hour_warning=golden_hour,
-            confidence=0.85 if is_stroke_likely else 0.7
         )
-    
+
+    # ------------------------------------------------------------------ #
+    # Trauma screen
+    # ------------------------------------------------------------------ #
     def calculate_trauma_score(self, symptoms: str) -> TraumaScore:
-        """
-        Calculate trauma severity score.
-        
-        Assesses:
-        - Mechanism of injury
-        - Bleeding severity
-        - Consciousness level
-        - Multiple injuries
-        
-        Returns:
-            TraumaScore with severity assessment
-        """
-        symptoms_lower = symptoms.lower()
-        symptoms_detected = []
+        """Trauma warning signs: mechanism, bleeding, consciousness, injuries (0-10)."""
+        text = normalize(symptoms)
+        detected: List[str] = []
         score = 0
-        
-        # Check mechanism (0-3)
-        mechanism_severe = any(
-            kw in symptoms_lower for kw in TRAUMA_KEYWORDS["mechanism_severe"]
-        )
+
+        mechanism_severe = has_active(text, TRAUMA_KEYWORDS["mechanism_severe"], normalized=True)
         if mechanism_severe:
             score += 3
-            symptoms_detected.append("high_energy_mechanism")
-        
-        # Check bleeding (0-3)
-        bleeding_keywords = TRAUMA_KEYWORDS["bleeding"]
-        if any(kw in symptoms_lower for kw in ["severe bleeding", "won't stop bleeding", "massive"]):
+            detected.append("high_energy_mechanism")
+
+        bleeding_severe = has_active(text, TRAUMA_KEYWORDS["bleeding_severe"], normalized=True)
+        if bleeding_severe:
             score += 3
-            symptoms_detected.append("severe_bleeding")
-        elif any(kw in symptoms_lower for kw in bleeding_keywords):
+            detected.append("severe_bleeding")
+        elif has_active(text, TRAUMA_KEYWORDS["bleeding"], normalized=True):
             score += 1
-            symptoms_detected.append("bleeding")
-        
-        # Check consciousness (0-2)
-        consciousness_altered = any(
-            kw in symptoms_lower for kw in TRAUMA_KEYWORDS["consciousness"]
-        )
+            detected.append("bleeding")
+
+        consciousness_altered = has_active(text, TRAUMA_KEYWORDS["consciousness"], normalized=True)
         if consciousness_altered:
             score += 2
-            symptoms_detected.append("altered_consciousness")
-        
-        # Check injuries (0-2)
-        injury_keywords = TRAUMA_KEYWORDS["injuries"]
-        injury_count = sum(1 for kw in injury_keywords if kw in symptoms_lower)
-        if injury_count >= 2:
+            detected.append("altered_consciousness")
+
+        injuries = active_phrases(text, TRAUMA_KEYWORDS["injuries"], normalized=True)
+        if len(injuries) >= 2:
             score += 2
-            symptoms_detected.append("multiple_injuries")
-        elif injury_count >= 1:
+            detected.append("multiple_injuries")
+        elif injuries:
             score += 1
-            symptoms_detected.append("injury_present")
-        
-        # Cap at 10
+            detected.append("injury_present")
+
         score = min(score, 10)
-        
-        # Determine risk level
+
         if score >= 7:
             risk_level = "CRITICAL"
-            recommendation = "🚨 SEVERE TRAUMA: Call 108 immediately. Do not move patient if spinal injury suspected."
+            recommendation = "🚨 Serious injury: call 108 now. Do not move the person if the neck or back may be hurt."
         elif score >= 4:
             risk_level = "HIGH"
-            recommendation = "⚠️ Significant trauma. Seek emergency care immediately."
+            recommendation = "⚠️ Significant injury: go to an emergency department now."
         elif score >= 2:
             risk_level = "MODERATE"
-            recommendation = "Trauma present. Medical evaluation recommended."
+            recommendation = "Injury present: get it checked by a doctor."
         else:
             risk_level = "LOW"
-            recommendation = "Minor injury. Monitor and seek care if worsening."
-        
+            recommendation = "No serious injury signs found."
+
         return TraumaScore(
             score=score,
             max_score=10,
             risk_level=risk_level,
             mechanism_severe=mechanism_severe,
-            bleeding_severe=score >= 3 and "severe_bleeding" in symptoms_detected,
+            bleeding_severe=bleeding_severe,
             consciousness_altered=consciousness_altered,
-            multiple_injuries="multiple_injuries" in symptoms_detected,
-            symptoms_detected=symptoms_detected,
+            multiple_injuries="multiple_injuries" in detected,
+            symptoms_detected=detected,
             recommendation=recommendation,
-            confidence=0.75
         )
-    
-    def _assess_vital_signs(self, vitals: VitalSigns) -> str:
+
+    # ------------------------------------------------------------------ #
+    # Vital signs
+    # ------------------------------------------------------------------ #
+    def assess_vital_signs(
+        self, vitals: VitalSigns, age: Optional[int] = None
+    ) -> Tuple[str, List[str]]:
         """
-        Assess vital signs for abnormalities.
-        
-        Returns: "critical", "concerning", or "normal"
+        Check vital signs against adult thresholds.
+
+        Returns ("critical" | "high" | "concerning" | "normal", findings).
+        Heart and breathing rate limits are for adults, so they are not
+        applied to children under 12.
         """
-        critical = VITAL_SIGNS_CRITICAL
-        concerning = VITAL_SIGNS_CONCERNING
-        
-        # Check for critical values
-        if vitals.heart_rate:
-            if vitals.heart_rate < critical["heart_rate_low"] or \
-               vitals.heart_rate > critical["heart_rate_high"]:
-                return "critical"
-        
-        if vitals.blood_pressure_systolic:
-            if vitals.blood_pressure_systolic < critical["systolic_bp_low"] or \
-               vitals.blood_pressure_systolic > critical["systolic_bp_high"]:
-                return "critical"
-        
-        if vitals.oxygen_saturation:
-            if vitals.oxygen_saturation < critical["oxygen_saturation_low"]:
-                return "critical"
-        
-        if vitals.temperature_celsius:
-            if vitals.temperature_celsius > critical["temperature_high"] or \
-               vitals.temperature_celsius < critical["temperature_low"]:
-                return "critical"
-        
-        if vitals.respiratory_rate:
-            if vitals.respiratory_rate < critical["respiratory_rate_low"] or \
-               vitals.respiratory_rate > critical["respiratory_rate_high"]:
-                return "critical"
-        
-        # Check for concerning values
-        if vitals.heart_rate:
-            if vitals.heart_rate < concerning["heart_rate_low"] or \
-               vitals.heart_rate > concerning["heart_rate_high"]:
-                return "concerning"
-        
-        if vitals.oxygen_saturation:
-            if vitals.oxygen_saturation < concerning["oxygen_saturation_low"]:
-                return "concerning"
-        
-        if vitals.temperature_celsius:
-            if vitals.temperature_celsius > concerning["temperature_high"]:
-                return "concerning"
-        
-        return "normal"
-    
-    def _check_respiratory_concern(self, symptoms: str) -> bool:
-        """Check for respiratory emergency indicators"""
-        respiratory_keywords = [
-            "can't breathe", "difficulty breathing", "shortness of breath",
-            "gasping", "wheezing", "choking", "blue lips", "suffocating",
-            "asthma attack", "copd exacerbation", "oxygen low"
+        adult = age is None or age >= 12
+        tiers = [("critical", VITAL_SIGNS_CRITICAL), ("high", VITAL_SIGNS_HIGH),
+                 ("concerning", VITAL_SIGNS_CONCERNING)]
+        rank = {"normal": 0, "concerning": 1, "high": 2, "critical": 3}
+
+        checks = [
+            ("heart_rate", vitals.heart_rate, "Heart rate", "/min", adult),
+            ("systolic_bp", vitals.blood_pressure_systolic, "Systolic blood pressure", " mmHg", True),
+            ("diastolic_bp", vitals.blood_pressure_diastolic, "Diastolic blood pressure", " mmHg", True),
+            ("oxygen_saturation", vitals.oxygen_saturation, "Oxygen saturation", "%", True),
+            ("temperature", vitals.temperature_celsius, "Temperature", " °C", True),
+            ("respiratory_rate", vitals.respiratory_rate, "Breathing rate", "/min", adult),
         ]
-        return any(kw in symptoms for kw in respiratory_keywords)
-    
+
+        worst = "normal"
+        findings: List[str] = []
+        concerning_count = 0
+        for key, value, label, unit, applies in checks:
+            if value is None or not applies:
+                continue
+            for tier, limits in tiers:
+                low = limits.get(f"{key}_low")
+                high = limits.get(f"{key}_high")
+                if (low is not None and value < low) or (high is not None and value > high):
+                    findings.append(f"{label} {value:g}{unit} ({tier})")
+                    concerning_count += 1
+                    if rank[tier] > rank[worst]:
+                        worst = tier
+                    break
+
+        # Several abnormal values together are more serious than any one alone
+        # (NEWS2 / qSOFA idea): fast breathing with low blood pressure, or 3+ abnormal values.
+        rr, sbp = vitals.respiratory_rate, vitals.blood_pressure_systolic
+        if adult and rr is not None and sbp is not None and rr >= 22 and sbp <= 100 and rank[worst] < 2:
+            worst = "high"
+            findings.append("Fast breathing with low blood pressure (possible sepsis or shock)")
+        if concerning_count >= 3 and rank[worst] < 2:
+            worst = "high"
+            findings.append("Three or more abnormal vital signs")
+
+        return worst, findings
+
+    def _assess_vital_signs(self, vitals: VitalSigns, age: Optional[int] = None) -> str:
+        """Backward-compatible wrapper: returns only the concern level."""
+        return self.assess_vital_signs(vitals, age)[0]
+
+    def _check_respiratory_concern(self, symptoms: str) -> bool:
+        return has_active(symptoms, RESPIRATORY_KEYWORDS)
+
+    # ------------------------------------------------------------------ #
+    # Keyword failsafe
+    # ------------------------------------------------------------------ #
+    def keyword_assessment(self, symptoms: str) -> Tuple[int, List[str], List[str]]:
+        """
+        Keyword red-flag check. Works with no AI and no network.
+
+        Returns (triage_level, the patient's words that matched, rule labels).
+        """
+        text = normalize(symptoms)
+        rules: List[str] = []
+        level = 4
+
+        def bump(new_level: int, label: str):
+            nonlocal level
+            rules.append(label)
+            level = min(level, new_level)
+
+        critical = active_snippets(text, CRITICAL_KEYWORDS, normalized=True)
+        emergency = active_snippets(text, EMERGENCY_KEYWORDS, normalized=True)
+        urgent = active_snippets(text, URGENT_KEYWORDS, normalized=True)
+
+        if critical:
+            level = 1
+            matched = critical
+        elif emergency:
+            level = 2
+            matched = emergency
+        elif urgent:
+            level = 3
+            matched = urgent
+        else:
+            matched = []
+
+        # Combinations that are dangerous even though each part looks mild.
+        if has_active(text, ALLERGY_TRIGGERS, normalized=True) and (
+            has_active(text, AIRWAY_SWELLING_PHRASES, normalized=True)
+            or has_active(text, RESPIRATORY_KEYWORDS, normalized=True)
+        ):
+            bump(1, "Allergy with swelling or breathing trouble (possible anaphylaxis)")
+
+        fever = has_active(text, FEVER_PHRASES, normalized=True)
+        if fever and has_active(text, STIFF_NECK_PHRASES, normalized=True):
+            bump(2, "Fever with stiff neck (possible meningitis)")
+        if fever and has_active(text, ALTERED_MIND_PHRASES, normalized=True):
+            bump(2, "Fever with confusion or drowsiness")
+        if fever and has_active(text, ["rash", "spots", "दाने", "चकत्ते", "पुरळ"], normalized=True) \
+                and has_active(text, CHILD_PHRASES, normalized=True):
+            bump(2, "Child with fever and rash")
+
+        if level == 4:
+            cues = active_phrases(text, SELF_CARE_CUES, normalized=True)
+            blockers = [m for m in find_mentions(text, SELF_CARE_BLOCKERS, normalized=True) if not m.negated]
+            if cues and not blockers:
+                level = 5
+
+        return level, matched + [r for r in rules if r not in matched], rules
+
     def quick_keyword_check(self, symptoms: str) -> Tuple[int, List[str]]:
-        """
-        Quick keyword-based triage check.
-        This is a failsafe that works even if AI analysis fails.
-        
-        Returns:
-            Tuple of (triage_level, matched_keywords)
-        """
-        # Check for critical keywords
-        critical_matches = self.critical_pattern.findall(symptoms)
-        if critical_matches:
-            return (1, critical_matches)
-        
-        # Check for emergency keywords
-        emergency_matches = self.emergency_pattern.findall(symptoms)
-        if emergency_matches:
-            return (2, emergency_matches)
-        
-        # Check for urgent keywords
-        urgent_matches = self.urgent_pattern.findall(symptoms)
-        if urgent_matches:
-            return (3, urgent_matches)
-        
-        # Default to standard
-        return (4, [])
+        """Keyword failsafe: (triage_level, matched words)."""
+        level, matched, _ = self.keyword_assessment(symptoms)
+        return level, matched
+
+    # ------------------------------------------------------------------ #
+    # Helpers used by the classifier
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def mentions_suicide(symptoms: str) -> bool:
+        return has_active(symptoms, SUICIDE_PHRASES)
+
+    @staticmethod
+    def mentions_poisoning(symptoms: str) -> bool:
+        return has_active(symptoms, POISONING_PHRASES)
+
+    @staticmethod
+    def mentions_pregnancy(symptoms: str) -> bool:
+        return has_active(symptoms, PREGNANCY_PHRASES)
+
+    @staticmethod
+    def mentions_child(symptoms: str) -> bool:
+        return has_active(symptoms, CHILD_PHRASES)
+
+    @staticmethod
+    def mentions_fever(symptoms: str) -> bool:
+        return has_active(symptoms, FEVER_PHRASES)

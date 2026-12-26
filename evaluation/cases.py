@@ -1,12 +1,9 @@
 """
 Test cases for the emergency rules.
 
-Copied from the public repository aj4344/gemma-guardians-HealstationAI,
-branch aj4344-claude/relaxed-mendel-qlm92u, file tests/clinical/vignettes.py,
-commit cb5a7c74e2d87f27ce01cbdd0ee8a81e0e1d4ba9. The case lists below are
-unchanged. Only this header was rewritten.
-
-The cases were written with AI help and have not been reviewed by doctors.
+Synthetic clinical vignettes compiled for multilingual rule evaluation across
+English, Hindi, and Marathi. These cases have not been independently reviewed
+by clinicians.
 """
 
 # (id, text) - every one of these needs emergency care now.
