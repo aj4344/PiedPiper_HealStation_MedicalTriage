@@ -3,13 +3,12 @@ import styled, { ThemeProvider, createGlobalStyle } from 'styled-components';
 import { 
   FaStethoscope, FaMicrophone, FaStop, FaUpload, FaMoon, FaSun, 
   FaUser, FaGlobe, FaDownload, FaTrash, FaFilePdf, FaCopy, 
-  FaPlay, FaUserMd, FaHeartbeat, FaPause, FaTachometerAlt, FaInfoCircle, FaCoffee, FaHeart
+  FaPlay, FaUserMd, FaHeartbeat, FaPause, FaTachometerAlt, FaInfoCircle, FaHeart
 } from 'react-icons/fa';
 import axios from 'axios';
 import LocationPermission from './components/LocationPermission';
 import DoctorRecommendations from './components/DoctorRecommendations';
 import AboutSection from './components/ui/AboutSection';
-import BuyMeCoffeeSection from './components/ui/BuyMeCoffeeSection';
 import AyushmanBharatCard from './components/ui/AyushmanBharatCard';
 import DisclaimerModal from './components/ui/DisclaimerModal';
 import { EmergencyButton } from './components/ui/EmergencyButton';
@@ -767,7 +766,6 @@ function App() {
   
   // Modal States
   const [showAboutSection, setShowAboutSection] = useState(false);
-  const [showBuyMeCoffee, setShowBuyMeCoffee] = useState(false);
   const [showAyushmanCard, setShowAyushmanCard] = useState(false);
 
   const t = TRANSLATIONS[language] || TRANSLATIONS['en'];
@@ -1208,7 +1206,7 @@ function App() {
           <LanguageCard>
             <Logo>
               <FaStethoscope size={48} />
-              <h1>MedMind AI Doctor</h1>
+              <h1>HealStation AI</h1>
             </Logo>
             
             <LanguageTitle>🌐 Select Language / भाषा चुनें / भाषा निवडा</LanguageTitle>
@@ -1277,10 +1275,6 @@ function App() {
             <AyushmanButton onClick={() => setShowAyushmanCard(true)}>
               <FaHeart /> {t.ayushman_button}
             </AyushmanButton>
-            
-            <CoffeeButton onClick={() => setShowBuyMeCoffee(true)}>
-              <FaCoffee /> Support
-            </CoffeeButton>
             
             <ThemeButton onClick={() => setIsDarkMode(!isDarkMode)}>
               {isDarkMode ? <FaSun /> : <FaMoon />}
@@ -1597,7 +1591,7 @@ function App() {
 
         {/* Footer */}
         <Footer>
-          <p>© 2025 MedMind AI Doctor. {t.disclaimer}</p>
+          <p>© 2025 HealStation AI. {t.disclaimer}</p>
         </Footer>
         
         {/* Find Doctors Button */}
@@ -1642,11 +1636,6 @@ function App() {
         {/* About Section Modal */}
         {showAboutSection && (
           <AboutSection onClose={() => setShowAboutSection(false)} />
-        )}
-        
-        {/* Buy Me Coffee Modal */}
-        {showBuyMeCoffee && (
-          <BuyMeCoffeeSection onClose={() => setShowBuyMeCoffee(false)} />
         )}
         
         {/* Ayushman Bharat Health Card Modal */}
@@ -1721,26 +1710,6 @@ const AboutButton = styled.button`
     background: rgba(66, 153, 225, 0.25);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(66, 153, 225, 0.2);
-  }
-`;
-
-const CoffeeButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.6rem 1.2rem;
-  background: rgba(230, 126, 34, 0.15);
-  border: 1px solid rgba(230, 126, 34, 0.3);
-  border-radius: 12px;
-  color: ${props => props.theme.text};
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  
-  &:hover {
-    background: rgba(230, 126, 34, 0.25);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(230, 126, 34, 0.2);
   }
 `;
 
