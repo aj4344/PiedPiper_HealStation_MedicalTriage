@@ -138,4 +138,4 @@ Set `AI_TEXT_MODEL` and `AI_VISION_MODEL` in `.env` to model IDs that Groq curre
 
 ## Authorship and Licence
 
-Solo project by Abhijeet Joshi, entered in the hackathon as team Pied Piper. Released under the [MIT licence](LICENSE).
+Project by Abhijeet Joshi, entered in the hackathon as team Pied Piper. Released under the [MIT licence](LICENSE).
